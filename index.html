@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Physics of Everything</title>
+<meta name="description" content="Interactive physics lessons from the ground up.">
+<script>(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')})()</script>
+<style>
+:root{--bg:#050816;--card:#0e1630cc;--ink:#eef2ff;--mute:#9fadcc;--line:#26345c;--a:#38d6ff;--b:#a98bff;--c:#ff5d8f;--d:#ffc247;color-scheme:dark}
+:root[data-theme=light]{--bg:#f6f8ff;--card:#ffffffd9;--ink:#141d36;--mute:#4f5d7c;--line:#ccd5ee;--a:#006fc4;--b:#6a45d1;--c:#c52a62;--d:#9a5b00;color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif;overflow-x:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.wrap{max-width:1200px;margin:auto;padding:0 20px 60px}
+header{min-height:62vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+h1{font:800 clamp(2.6rem,8vw,6rem)/1.05 Georgia,serif;margin:0;padding-bottom:.15em;background:linear-gradient(90deg,var(--a),var(--b),var(--c),var(--d),var(--a));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 10s linear infinite}
+@keyframes flow{to{background-position:300% 0}}
+header p{max-width:560px;color:var(--mute);font-size:1.15rem}
+.btn{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:30px;padding:10px 22px;text-decoration:none;font:inherit;cursor:pointer}
+.go{background:linear-gradient(90deg,#1668c7,#7a3fd0);color:#fff;border:0}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+h2{font:700 1.7rem Georgia,serif;margin:44px 0 16px}
+.path{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.step,.card{background:var(--card);border:1px solid var(--line);border-radius:18px;color:inherit;text-decoration:none;transition:transform .25s,box-shadow .25s,border-color .25s}
+.step{padding:16px;text-align:center}.step i{display:block;font-style:normal;font-size:2.2rem}.step small{color:var(--mute)}
+a.step:hover,a.step:focus-visible,a.card:hover,a.card:focus-visible{transform:translateY(-6px);border-color:var(--a);box-shadow:0 12px 36px color-mix(in srgb,var(--a) 28%,transparent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.card{overflow:hidden;display:block}.card>div{padding:4px 22px 20px}.card h3{margin:12px 0 4px;font-size:1.4rem}.card svg{display:block;width:100%;height:170px;background:#0a1128}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:1px 10px;font-size:.8rem;margin:4px 4px 0 0;color:var(--mute)}
+.soon{border-style:dashed;display:grid;place-content:center;text-align:center;padding:30px;color:var(--mute)}
+.run{stroke-dasharray:6 14;animation:run 1.2s linear infinite}@keyframes run{to{stroke-dashoffset:-40}}
+footer{margin-top:50px;color:var(--mute);font-size:.9rem;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="wrap">
+<header>
+<h1>The Physics<br>of Everything</h1>
+<p>Start with the smallest idea and build up. Interactive lessons you can poke, drag and play with.</p>
+<div class="row"><a class="btn go" href="transistors/index.html">Start learning →</a><button class="btn" id="theme"></button></div>
+</header>
+<h2>One journey: from electron to data center</h2>
+<nav class="path" aria-label="Jump into the transistor course">
+<a class="step" href="transistors/index.html#l1"><i>⚛️</i>Electron<br><small>Lesson 1</small></a>
+<a class="step" href="transistors/index.html#l3"><i>🔀</i>Junction<br><small>Lesson 3</small></a>
+<a class="step" href="transistors/index.html#l5"><i>🎚️</i>Transistor<br><small>Lesson 5</small></a>
+<a class="step" href="transistors/index.html#l8"><i>🧮</i>Logic<br><small>Lesson 8</small></a>
+<a class="step" href="transistors/index.html#l10"><i>🧠</i>AI chip<br><small>Lesson 10</small></a>
+<a class="step" href="transistors/index.html#l11"><i>🏢</i>Data center<br><small>Lesson 11</small></a>
+</nav>
+<h2>Topics</h2>
+<div class="grid">
+<!-- To add a topic: make a folder with its own index.html, then copy this card. -->
+<a class="card" href="transistors/index.html">
+<svg viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<g fill="none" stroke="#38d6ff" stroke-width="2"><path class="run" d="M0 40H90L130 70H150"/><path class="run" d="M0 85H150"/><path class="run" d="M0 130H90L130 100H150"/><path class="run" d="M210 70H230L270 40H360"/><path class="run" d="M210 85H360"/><path class="run" d="M210 100H230L270 130H360"/></g>
+<rect x="150" y="55" width="60" height="60" rx="8" fill="#172a5c" stroke="#a98bff" stroke-width="2"/><g fill="#ff5d8f"><rect x="162" y="67" width="14" height="14"/><rect x="184" y="89" width="14" height="14"/></g><g fill="#38d6ff"><rect x="184" y="67" width="14" height="14"/><rect x="162" y="89" width="14" height="14"/></g>
+</svg>
+<div><h3>Transistors</h3><p>From a single electron to AI chips and data centers.</p><span class="tag">13 lessons</span><span class="tag">Hands-on labs</span><span class="tag">Quiz</span><span class="tag">Easy and full math</span></div></a>
+<div class="card soon"><p>🔭<br><b>More topics on the way</b><br>This lab will keep growing.</p></div>
+</div>
+<footer>Built for curious people of all ages.</footer>
+</div>
+<script>
+const R=document.documentElement,b=document.getElementById('theme'),lab=()=>b.textContent=R.dataset.theme==='dark'?'☀️ Light':'🌙 Dark';lab();
+b.onclick=()=>{R.dataset.theme=R.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('theme',R.dataset.theme)}catch(e){}lab();if(still)draw()};
+// particle field: nearby particles link up, and the pointer attracts them
+const c=document.getElementById('sky'),x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;let W,H,P=[],m={x:-999,y:-999};
+function size(){W=c.width=innerWidth;H=c.height=innerHeight;P=Array.from({length:Math.min(110,W*H/11000|0)},()=>({x:Math.random()*W,y:Math.random()*H,u:(Math.random()-.5)*.5,v:(Math.random()-.5)*.5,k:Math.random()<.25}))}
+function draw(){const s=getComputedStyle(R),a=s.getPropertyValue('--a'),h=s.getPropertyValue('--c');x.clearRect(0,0,W,H);
+P.forEach((p,i)=>{p.x=(p.x+p.u+W)%W;p.y=(p.y+p.v+H)%H;const dx=m.x-p.x,dy=m.y-p.y,d=Math.hypot(dx,dy);if(d<160){p.x+=dx*.008;p.y+=dy*.008}
+for(let j=i+1;j<P.length;j++){const q=P[j],l=Math.hypot(p.x-q.x,p.y-q.y);if(l<110){x.globalAlpha=(1-l/110)*.35;x.strokeStyle=a;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}}
+x.globalAlpha=.8;x.beginPath();x.arc(p.x,p.y,2.4,0,7);if(p.k){x.strokeStyle=h;x.stroke()}else{x.fillStyle=a;x.fill()}});x.globalAlpha=1}
+addEventListener('resize',()=>{size();if(still)draw()});addEventListener('pointermove',e=>{m={x:e.clientX,y:e.clientY}});
+size();if(still)draw();else(function loop(){draw();requestAnimationFrame(loop)})();
+</script></body></html>
