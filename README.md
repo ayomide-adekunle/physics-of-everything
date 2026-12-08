@@ -1,18 +1,12 @@
 # The Physics of Everything
 
-Interactive lessons from the ground up.
+An interactive, beginner-friendly course that follows one story: from the electron to the transistor, the microchip, the computer, AI chips and the data center.
 
-## Topics
-- [Transistors](transistors/): physics, history, chips, AI and data centers
+- Open `index.html` (or the GitHub Pages link).
+- Chapter 1, `transistors/`: lessons 0 to 13.
+- Chapter 2, `microchip/`: lessons M1 to M8.
+- `assets/style.css` and `assets/app.js` are shared by every page.
+- Easy mode hides the equations. "Show full math" reveals them.
+- Add photos under `images/` (see `images/README.md`).
 
-## Run locally
-Open `index.html` in a browser. Equations need an internet connection.
-
-## Publish with GitHub Pages
-Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`.
-
-## Add a topic
-Create a folder with its own `index.html`, then add a card to the home page and a line above.
-
-## Accuracy
-Animations are simplified teaching pictures. Time-sensitive figures were checked in December 2026; much of the history and many constants have not been checked against sources. Corrections are welcome.
+To add a lesson, copy an existing page in a `lessons/` folder and link it from the chapter's `index.html`.
