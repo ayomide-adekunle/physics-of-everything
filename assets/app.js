@@ -268,6 +268,7 @@ function wirePath(L,shape){const P=[[40,60]];
  P.push([320,60]);return P}
 function polyCum(P){const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return c}
 function polyAt(P,c,s){const T=c[c.length-1];s=((s%T)+T)%T;let i=1;while(i<c.length-1&&c[i]<s)i++;const f=(s-c[i-1])/((c[i]-c[i-1])||1),a=P[i-1],b=P[i],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,(b[0]-a[0])/d,(b[1]-a[1])/d]}
+let WS={on:false,ramp:0,I:0,b:0};
 sim('wr',215,x=>{const L=num('wlen'),shape=document.getElementById('wshape').value;
 const top=wirePath(L,shape),loop=top.concat([[320,170],[40,170],[40,60]]),cum=polyCum(loop),Lt=polyCum(top).pop(),Tot=cum[cum.length-1];
 const lf=Lt/280,Rw=3*lf,Rb=1,Rbulb=10,I=9/(Rbulb+Rw+Rb),I0=9/14,age=wOn?t-wT0:0,ramp=wOn?1-Math.exp(-age*6):0;
@@ -285,5 +286,16 @@ box(x,20,92,40,50,C.card);x.strokeStyle=C.ink;x.lineWidth=3;x.beginPath();x.move
 // bulb
 const b=wOn?Math.min(1,I*I*Rbulb/(I0*I0*Rbulb))*ramp:0;box(x,296,85,48,60,C.card);x.shadowColor=C.acc;x.shadowBlur=36*b;x.beginPath();x.arc(320,115,18,0,7);x.fillStyle=C.acc;x.globalAlpha=.12+.88*b;x.fill();x.globalAlpha=1;x.shadowBlur=0;x.strokeStyle=C.ink;x.lineWidth=2;x.beginPath();x.arc(320,115,18,0,7);x.stroke();
 txt(x,'bulb',320,196,C.mute,'center');txt(x,'battery',40,196,C.mute,'center');
-const E=dropTop/Lt,E0=I0*3/280;
+WS={on:wOn,ramp,I,b};const E=dropTop/Lt,E0=I0*3/280;
 $('wo').textContent=!wOn?'Switch is open. The wire is neutral: no extra charges, no field, no current. Close the switch.':(ramp<.95?'Charges are settling onto the wire surface...\n':'')+`Wire length: ${lf.toFixed(1)}×  |  wire resistance ${Rw.toFixed(1)} Ω  |  current ${I.toFixed(2)} A\nBulb brightness: ${Math.round(100*b/Math.max(ramp,.01))}%  |  push on each electron in the wire: ${Math.round(100*E/E0)}% of the short straight wire`});
+
+// zoom into the filament
+sim('fil',200,x=>{const on=WS.on,r=WS.ramp,I=WS.I,b=WS.b,X0=40,X1=320,Y0=55,Y1=145,W=X1-X0;
+x.fillStyle=C.card;x.strokeStyle=C.mute;x.lineWidth=2;x.beginPath();x.rect(X0-10,Y0-14,W+20,Y1-Y0+28);x.fill();x.stroke();
+if(b>.02){x.shadowColor=C.acc;x.shadowBlur=40*b;x.fillStyle=C.acc;x.globalAlpha=.16*b+.04;x.fillRect(X0-10,Y0-14,W+20,Y1-Y0+28);x.globalAlpha=1;x.shadowBlur=0}
+const cols=9,rows=4,amp=on?1+6*Math.sqrt(b):0,cx=c=>X0+(c+.5)*W/cols,cy=q=>Y0+(q+.5)*(Y1-Y0)/rows;
+for(let q=0;q<rows;q++)for(let c=0;c<cols;c++){const ph=c*1.7+q*2.3,ax=cx(c)+Math.sin(t*(8+b*14)+ph)*amp,ay=cy(q)+Math.cos(t*(9+b*14)+ph*1.3)*amp;x.beginPath();x.arc(ax,ay,8,0,7);x.fillStyle=on&&b>.05?C.acc:C.mute;x.globalAlpha=on&&b>.05?.35+.65*b:.5;x.fill();x.globalAlpha=1;x.strokeStyle=C.ink;x.lineWidth=1;x.stroke()}
+const nE=12,drift=on?Math.max(0,r)*t*I*90:0;for(let i=0;i<nE;i++){const px=X0+((i/nE*W+drift)%W),q=i%rows,py=cy(q)+(((i*37)%5)-2)*3+Math.sin(px*.45+i)*11*(on?1:0);if(!on){el(x,X0+(i+.5)*W/nE,Y0+8+(i%rows)*20,false,2.6);continue}el(x,px,py,false,3);for(let c=0;c<cols;c++)if(Math.abs(px-cx(c))<4&&Math.abs(py-cy(q))<14){x.beginPath();x.arc(px,py,7,0,7);x.fillStyle='#fff';x.globalAlpha=.55;x.fill();x.globalAlpha=1}}
+if(b>.1){for(let k=0;k<14;k++){const px=X0+((k*53)%W)+8,up=k%2?1:-1,d=((t*55+k*17)%48),py=(up<0?Y0-14:Y1+14)+up*d;x.globalAlpha=Math.max(0,1-d/48)*b;x.fillStyle=C.acc;x.beginPath();x.arc(px,py,2.4,0,7);x.fill();x.globalAlpha=1}}
+arrow(x,X0,170,X0+110,170,C.e,1.8);txt(x,'electrons drift this way',X0+118,174,C.mute,'left');txt(x,'zoomed-in tungsten filament (atoms are the big circles)',180,22,C.mute,'center');
+$('filo').textContent=!on?'Switch is open. The atoms sit still and cool. Close the switch in the wire lab above.':'1. The field pushes the electrons through the filament.\n2. They crash into the atoms again and again (white flashes).\n3. Each crash shakes the atom. Shaking atoms are heat: '+(b>.5?'the filament is white-hot, roughly 2,500 °C.':'the filament is warming up.')+'\n4. Hot atoms give off light, which is why a very hot object glows.'});
