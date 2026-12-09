@@ -299,3 +299,113 @@ const nE=12,drift=on?Math.max(0,r)*t*I*90:0;for(let i=0;i<nE;i++){const px=X0+((
 if(b>.1){for(let k=0;k<14;k++){const px=X0+((k*53)%W)+8,up=k%2?1:-1,d=((t*55+k*17)%48),py=(up<0?Y0-14:Y1+14)+up*d;x.globalAlpha=Math.max(0,1-d/48)*b;x.fillStyle=C.acc;x.beginPath();x.arc(px,py,2.4,0,7);x.fill();x.globalAlpha=1}}
 arrow(x,X0,170,X0+110,170,C.e,1.8);txt(x,'electrons drift this way',X0+118,174,C.mute,'left');txt(x,'zoomed-in tungsten filament (atoms are the big circles)',180,22,C.mute,'center');
 $('filo').textContent=!on?'Switch is open. The atoms sit still and cool. Close the switch in the wire lab above.':'1. The field pushes the electrons through the filament.\n2. They crash into the atoms again and again (white flashes).\n3. Each crash shakes the atom. Shaking atoms are heat: '+(b>.5?'the filament is white-hot, roughly 2,500 °C.':'the filament is warming up.')+'\n4. Hot atoms give off light, which is why a very hot object glows.'});
+
+// ===== learning aids =====
+document.querySelectorAll('.quiz').forEach(qz=>{const sc=qz.querySelector('script');if(!sc)return;let Q;try{Q=JSON.parse(sc.textContent)}catch(e){return}let i=0,score=0;
+const shuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+const show=()=>{if(i>=Q.length){qz.innerHTML=`<div class="qres"><b>You got ${score} of ${Q.length}.</b><p>${score===Q.length?'Perfect. Move on to the next lesson.':'Re-read the parts you missed, then try again.'}</p><button class="btn">Try again</button></div>`;qz.querySelector('button').onclick=()=>{i=0;score=0;show()};return}
+const[q,opts,ans,exp]=Q[i],o=shuf(opts.map((t,k)=>({t,ok:k===ans})));qz.innerHTML=`<p class="qn">Question ${i+1} of ${Q.length}</p><p class="qq"></p><div class="qo"></div><p class="qe"></p><button class="btn qnext" hidden>${i+1<Q.length?'Next question':'See result'}</button>`;qz.querySelector('.qq').textContent=q;
+const box=qz.querySelector('.qo'),ex=qz.querySelector('.qe'),nx=qz.querySelector('.qnext');o.forEach(op=>{const b=document.createElement('button');b.className='btn';b.textContent=op.t;b.onclick=()=>{if(box.dataset.done)return;box.dataset.done=1;box.querySelectorAll('button').forEach((z,k)=>{z.disabled=true;if(o[k].ok)z.classList.add('good')});if(op.ok){score++}else b.classList.add('bad');ex.textContent=(op.ok?'Correct. ':'Not quite. ')+exp;nx.hidden=false};box.appendChild(b)});nx.onclick=()=>{i++;show()}};show()});
+const pr=document.getElementById('print');if(pr)pr.onclick=()=>print();
+const gs=document.getElementById('gsearch');if(gs){const rows=[...document.querySelectorAll('.gl')],cnt=document.getElementById('gcount'),f=()=>{const q=gs.value.trim().toLowerCase();let n=0;rows.forEach(r=>{const ok=!q||r.dataset.t.includes(q);r.hidden=!ok;if(ok)n++});cnt.textContent=n+' of '+rows.length+' words'};gs.oninput=f;f()}
+const tf=document.getElementById('tfilters');if(tf){tf.querySelectorAll('button').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);const act=new Set([...tf.querySelectorAll('button[aria-pressed=true]')].map(z=>z.dataset.f));document.querySelectorAll('#tl li').forEach(li=>li.hidden=!act.has(li.dataset.f))})}
+const hp=document.getElementById('homeprog');if(hp){const keys=JSON.parse(hp.dataset.keys),seen=new Set(getSeen()),n=keys.filter(k=>seen.has(k[0])).length,nxt=keys.find(k=>!seen.has(k[0]));hp.querySelector('.pbar i').style.width=100*n/keys.length+'%';hp.querySelector('.ptxt').textContent=n+' of '+keys.length+' lessons finished';const a=hp.querySelector('a');if(nxt){a.href=nxt[0];a.textContent=(n?'Continue: ':'Start: ')+nxt[1]+' →'}else{a.removeAttribute('href');a.textContent='You finished every lesson 🎉'}}
+document.querySelectorAll('[data-prog]').forEach(c=>{const ks=[...c.querySelectorAll('a[data-k]')],n=ks.filter(a=>a.classList.contains('seen')).length,p=c.querySelector('.ptxt');if(p)p.textContent=n+' of '+ks.length+' lessons finished'});
+// ===== round 3: labs and deeper animations =====
+function zig(x,a,b,c,d,col){const L=Math.hypot(c-a,d-b),ux=(c-a)/L,uy=(d-b)/L,nx=-uy,ny=ux,s=12,n=7;x.strokeStyle=col||C.ink;x.lineWidth=2;x.beginPath();x.moveTo(a,b);const p0=(L-s*n/1)/2;let q=[a+ux*(L/2-30),b+uy*(L/2-30)];x.lineTo(q[0],q[1]);for(let i=0;i<n;i++){const f=(i+.5)/n*60;x.lineTo(q[0]+ux*f+nx*(i%2?6:-6),q[1]+uy*f+ny*(i%2?6:-6))}x.lineTo(a+ux*(L/2+30),b+uy*(L/2+30));x.lineTo(c,d);x.stroke()}
+// voltmeter lab
+sim('vm',222,x=>{const V=num('vmV'),r=[num('vmr1'),num('vmr2'),num('vmr3')],I=V/(r[0]+r[1]+r[2]),vA=V,vB=V-I*r[0],vC=vB-I*r[1],vD=0,N={A:[50,62,vA],B:[300,62,vB],C:[300,162,vC],D:[50,162,vD]};
+x.strokeStyle=C.mute;x.lineWidth=2.5;x.beginPath();x.moveTo(50,162);x.lineTo(50,62);x.lineTo(300,62);x.lineTo(300,162);x.lineTo(50,162);x.stroke();
+x.fillStyle=C.card;x.fillRect(35,98,30,30);bat(x,50,113,false);zig(x,100,62,250,62);zig(x,300,85,300,140);zig(x,250,162,100,162);
+txt(x,'R1',175,50,C.mute,'center');txt(x,'R2',318,115,C.mute,'left');txt(x,'R3',175,184,C.mute,'center');
+const rp=$('vmp').value,bp=$('vmq').value;
+for(const k in N){const[px,py,v]=N[k];x.beginPath();x.arc(px,py,7,0,7);x.fillStyle=k===rp?C.h:k===bp?C.ink:C.acc;x.fill();
+const hh=v/V*34||0;box(x,px+(px<100?-34:18),py+(py<100?-hh-4:4),9,Math.max(hh,1),C.acc,.8);
+txt(x,k+'  '+v.toFixed(1)+' V',px+(px<100?-34:-14),py+(py<100?-42:34),C.ink,px<100?'left':'right')}
+txt(x,'bar = electrical height above the bottom-left wire',180,216,C.mute,'center');
+const vr=N[rp][2],vb=N[bp][2];$('vmo').textContent=`Red probe on ${rp} (${vr.toFixed(2)} V), black probe on ${bp} (${vb.toFixed(2)} V)\nThe meter reads ${(vr-vb).toFixed(2)} V  (red minus black)\nCurrent around the loop: ${(I*1000).toFixed(0)} mA`});
+// materials
+sim('mats',190,x=>{const T=num('matT'),si=4e-4*ni('Si',T)/ni('Si',300),cu=5.96e7/(1+.0039*(T-293)),gl=1e-12*Math.exp(.03*(T-300)),dop=220,rows=[['Copper',cu,C.h],['Silicon + a little phosphorus',dop,C.acc],['Pure silicon',si,C.e],['Glass',gl,C.mute]];
+rows.forEach(([n,v,c],i)=>{const y=22+i*40,w=Math.max(2,(Math.log10(v)+14)/22*230);txt(x,n,10,y-5,C.ink);box(x,10,y,w,16,c);txt(x,v.toExponential(1)+' S/m',w+16,y+12,C.mute)});
+for(let e=-12;e<=8;e+=4)txt(x,'1e'+e,10+(e+14)/22*230,184,C.mute,'center');
+$('mato').textContent=`At ${T} K: pure silicon conducts ${(si/gl).toExponential(0)}× better than glass but ${(cu/si).toExponential(0)}× worse than copper.\nMix in one atom in a million and silicon jumps to ${(dop/si).toExponential(0)}× its pure value. That control is the whole point.\n(Round numbers for teaching. Real values depend on the sample.)`});
+// p-n build up
+sim('pb',215,x=>{const s=num('pbt')/100,d=1-Math.exp(-3.2*s),w=4+66*d,J=190;box(x,15,20,J-15,90,C.h,.12);box(x,J,20,345-J,90,C.e,.12);box(x,J-w,20,2*w,90,C.card);
+txt(x,'p side (holes)',20,14);txt(x,'n side (electrons)',340,14,C.ink,'right');
+for(let i=0;i<14;i++){const a=22+(i*43)%(J-w-28),b=30+(i*29)%72;if(a<J-w-6)el(x,a+Math.sin(t*2+i)*3,b+Math.cos(t*2+i)*3,true,4)}
+for(let i=0;i<14;i++){const a=J+w+8+(i*47)%(330-J-w),b=30+(i*31)%72;if(a<335)el(x,a+Math.sin(t*2+i)*3,b+Math.cos(t*2+i*2)*3,false,4)}
+if(d>.1){x.font='bold 12px system-ui';x.textAlign='center';for(let y=36;y<108;y+=20){x.fillStyle=C.h;x.fillText('−',J-w/2,y);x.fillStyle=C.e;x.fillText('+',J+w/2,y)}}
+const nc=Math.round(8*(1-d));for(let i=0;i<nc;i++){const f=(t*.5+i/Math.max(nc,1))%1;el(x,J+30-f*60,35+(i*17)%65,false,3.5);el(x,J-30+f*60,45+(i*23)%55,true,3.5)}
+const dif=1-d;arrow(x,100,150,100+dif*70,150,C.acc,3);txt(x,'diffusion pushes carriers across',20,142,C.ink);
+if(d>.03)arrow(x,260,175,260-d*70,175,C.h,3);txt(x,'built-in field pushes them back',340,167,C.ink,'right');
+txt(x,s<.05?'Just joined':d>.95?'Balanced: no more net flow':'Wall growing',180,205,C.mute,'center');
+$('pbo').textContent=`Depletion wall: ${(d*100).toFixed(0)}% of final width\nDiffusion: ${(dif*100).toFixed(0)}%   Field push-back: ${(d*100).toFixed(0)}%\n${d>.95?'The two pushes cancel. This is the equilibrium junction.':'Carriers still cross, leaving fixed ions that build the wall.'}`});
+// chip zoom
+sim('zm',200,x=>{const z=Math.round(num('zmv')),N=[['Phone','15 cm'],['The chip','1 cm'],['One block of the chip','1 mm'],['Wires and transistors','1 µm'],['One transistor','50 nm'],['Atoms of silicon','0.5 nm']];
+const cx=180,cy=90;
+if(z===0){x.strokeStyle=C.ink;x.lineWidth=2.5;x.strokeRect(130,15,100,150);x.fillStyle=C.card;x.fillRect(130,15,100,150);box(x,155,50,50,50,C.acc,.8);txt(x,'chip',180,80,C.card,'center')}
+else if(z===1){box(x,90,20,180,140,C.line);[[100,30,80,60,'CPU'],[190,30,70,60,'GPU'],[100,100,100,50,'Memory'],[210,100,50,50,'I/O']].forEach(([a,b,w,h,n])=>{box(x,a,b,w,h,C.acc,.6);txt(x,n,a+w/2,b+h/2+4,C.card,'center')})}
+else if(z===2){for(let r=0;r<8;r++)for(let c=0;c<14;c++){const w=8+((r*7+c*3)%3)*6;box(x,40+c*20,20+r*18,w,12,(r+c)%3?C.e:C.acc,.7)}txt(x,'each little block is a logic gate',180,185,C.mute,'center')}
+else if(z===3){for(let i=0;i<6;i++)box(x,30,20+i*24,300,6,i%2?C.acc:C.h,.5+.07*i);for(let i=0;i<5;i++)box(x,50+i*60,20,6,130,C.mute,.6);for(let i=0;i<10;i++)box(x,40+i*30,150,12,24,C.e,.8);txt(x,'wires on top, transistors at the bottom',180,195,C.mute,'center')}
+else if(z===4){box(x,50,120,260,40,C.line);box(x,70,100,60,22,C.e,.8);box(x,230,100,60,22,C.e,.8);box(x,150,70,60,50,C.ink,.8);box(x,150,118,60,3,C.acc);txt(x,'source',100,95,C.ink,'center');txt(x,'drain',260,95,C.ink,'center');txt(x,'gate',180,64,C.ink,'center');txt(x,'channel',180,145,C.card,'center');txt(x,'thin insulator',270,128,C.mute,'right')}
+else{for(let r=0;r<7;r++)for(let c=0;c<12;c++){x.beginPath();x.arc(45+c*24+(r%2)*12,28+r*22,6,0,7);x.fillStyle=C.acc;x.fill()}box(x,60,70,240,6,C.h,.35);txt(x,'the gate insulator is only a few atoms thick',180,190,C.mute,'center')}
+txt(x,'Zoom '+z+' of 5: '+N[z][0],10,14,C.ink);txt(x,'width of view ≈ '+N[z][1],350,14,C.acc,'right');
+$('zmo').textContent=['Where it starts: a chip is one small part on the circuit board.','Under the lid is a die with large blocks. One cm wide, tens of billions of transistors.','Zoom to the millimeter and the blocks break into small logic gates.','At a micrometer you see layers of copper wire stacked above the transistors.','At 50 nanometers we reach one transistor: source, drain and gate.','Zoom in once more and you can count atoms. The insulator under the gate is just a few of them thick.'][z]});
+// power calculator
+(function(){const b=document.getElementById('pcbox');if(!b)return;const f=()=>{const g=i=>+document.getElementById(i).value,N=g('pcN')*1e9,fr=g('pcf')*1e9,V=g('pcv'),a=g('pca')/100,Cc=g('pcc')*1e-15,chips=Math.round(10**g('pcm')),PUE=g('pcu'),price=g('pck'),P=a*N*Cc*V*V*fr,MW=P*chips*PUE/1e6,GWh=MW*8.76,cost=GWh*1000*price/1000;
+const set=(i,v)=>document.getElementById(i).textContent=v;set('pcNv',g('pcN'));set('pcfv',g('pcf'));set('pcvv',V.toFixed(2));set('pcav',g('pca'));set('pccv',g('pcc').toFixed(2));set('pcmv',chips.toLocaleString());set('pcuv',PUE.toFixed(2));set('pckv',price.toFixed(2));
+const half=a*N*Cc*(V/2)**2*fr;document.getElementById('pco').textContent=`One chip: ${P.toFixed(0)} W   (P = α · N · C · V² · f)\n${chips.toLocaleString()} chips with PUE ${PUE.toFixed(2)}: ${MW.toFixed(1)} MW from the grid\nOver a year: ${GWh.toFixed(0)} GWh, about $${cost.toFixed(1)} million at $${price.toFixed(2)} per kWh\nRoughly the average electricity use of ${Math.round(MW*1e6/1200).toLocaleString()} US homes\nIf the voltage were halved (same everything else): ${half.toFixed(0)} W per chip, a quarter\nNote: a teaching model. Real chips also leak current and vary by workload.`};b.querySelectorAll('input').forEach(i=>i.oninput=f);f()})();
+// crossbar
+(function(){const b=document.getElementById('xb');if(!b)return;const g=b.querySelector('.xbg'),o=b.querySelector('.out'),W=[[1,2,0,3],[2,0,1,1],[0,3,2,1],[3,1,1,0]],Vin=[1,2,0,3];
+function draw(){g.innerHTML='';const tb=document.createElement('table');tb.className='xbt';const hd=document.createElement('tr');hd.innerHTML='<th>Input volts</th><th colspan=4>Resistor grid (tap to change its conductance 0 to 3)</th>';tb.appendChild(hd);
+for(let i=0;i<4;i++){const r=document.createElement('tr'),th=document.createElement('td'),s=document.createElement('select');for(let v=0;v<4;v++){const op=document.createElement('option');op.textContent=v+' V';op.value=v;if(v===Vin[i])op.selected=true;s.appendChild(op)}s.onchange=()=>{Vin[i]=+s.value;calc()};th.appendChild(s);r.appendChild(th);
+for(let j=0;j<4;j++){const td=document.createElement('td'),bt=document.createElement('button');bt.className='btn';bt.textContent=W[i][j];bt.setAttribute('aria-label','conductance row '+(i+1)+' column '+(j+1));bt.onclick=()=>{W[i][j]=(W[i][j]+1)%4;bt.textContent=W[i][j];calc()};td.appendChild(bt);r.appendChild(td)}tb.appendChild(r)}
+const ro=document.createElement('tr');ro.innerHTML='<td><b>Output current</b></td>'+[0,1,2,3].map(j=>'<td class="xo" id="xo'+j+'"></td>').join('');tb.appendChild(ro);g.appendChild(tb);calc()}
+function calc(){const out=[0,1,2,3].map(j=>Vin.reduce((s,v,i)=>s+v*W[i][j],0));out.forEach((v,j)=>document.getElementById('xo'+j).textContent=v);const m=out.indexOf(Math.max(...out));o.textContent=`Each column adds up the currents from its resistors: I = V₁·G₁ + V₂·G₂ + V₃·G₃ + V₄·G₄.\nThat is one column of a matrix multiplication, done by Ohm's law and Kirchhoff's law with no arithmetic circuit.\nLargest output: column ${m+1} (${out[m]}).`}
+draw()})();
+// CMOS inverter
+let cmIn=0,cmV=5,cmT=0;const cmb=document.getElementById('cmin');if(cmb)cmb.onclick=()=>{cmIn^=1;cmT=t;cmb.textContent='Input = '+cmIn+' (tap to flip)'};
+sim('cmos',240,(x,dt)=>{const target=cmIn?0:1;cmV+=(target-cmV)*Math.min(1,dt*5);const sw=Math.abs(target-cmV)>.04,on=(a)=>a?C.e:C.mute;
+x.strokeStyle=C.ink;x.lineWidth=2.5;x.beginPath();x.moveTo(150,22);x.lineTo(150,200);x.stroke();
+txt(x,'Supply (1)',150,14,C.h,'center');txt(x,'Ground (0)',150,217,C.acc,'center');
+// PMOS
+const pOn=!cmIn,nOn=!!cmIn;x.fillStyle=C.card;x.fillRect(130,45,40,50);x.strokeStyle=pOn?C.e:C.mute;x.lineWidth=3;x.strokeRect(130,45,40,50);
+if(pOn){x.beginPath();x.moveTo(150,45);x.lineTo(150,95);x.stroke()}txt(x,'PMOS',112,66,C.ink,'right');txt(x,pOn?'ON: a wire':'OFF: a gap',112,82,pOn?C.e:C.mute,'right');
+x.fillRect(130,130,40,50);x.strokeStyle=nOn?C.e:C.mute;x.strokeRect(130,130,40,50);if(nOn){x.beginPath();x.moveTo(150,130);x.lineTo(150,180);x.stroke()}txt(x,'NMOS',112,151,C.ink,'right');txt(x,nOn?'ON: a wire':'OFF: a gap',112,167,nOn?C.e:C.mute,'right');
+// output node and load capacitor
+x.strokeStyle=C.ink;x.beginPath();x.moveTo(150,112);x.lineTo(250,112);x.stroke();txt(x,'Output',200,104,C.ink,'center');
+x.lineWidth=3;x.beginPath();x.moveTo(250,112);x.lineTo(250,122);x.moveTo(238,122);x.lineTo(262,122);x.moveTo(238,130);x.lineTo(262,130);x.moveTo(250,130);x.lineTo(250,200);x.stroke();
+box(x,238,122,24,8,C.e,cmV);txt(x,'next gate (a tiny capacitor)',350,160,C.mute,'right');
+txt(x,'Input '+cmIn,40,112,C.ink,'center');x.strokeStyle=C.mute;x.lineWidth=1;x.beginPath();x.moveTo(60,112);x.lineTo(120,112);x.lineTo(120,70);x.moveTo(120,112);x.lineTo(120,155);x.stroke();
+if(sw){for(let i=0;i<4;i++){const f=(t*1.6+i/4)%1;if(cmIn===0)el(x,150-0,22+f*90,false,3.5);else el(x,250,122+f*70,false,3.5)}}
+txt(x,sw?'Switching: charge flows. This costs energy.':'Steady: no path from supply to ground.',180,236,sw?C.h:C.e,'center');
+$('cmosO').textContent=`Input ${cmIn}  →  Output ${cmIn?0:1}  (the gate flips the bit)\n${sw?'The output is changing, so charge moves into or out of the next gate.':'Nothing is changing, so almost no current flows. One transistor is always off.'}`});
+// BJT base thickness
+sim('bj',215,(x)=>{const Wm=num('bjw')/10,bw=10+Wm*36,e0=20,e1=140,b1=e1+bw,c1=340,al=1/Math.cosh(Wm/1),beta=al/(1-al+1e-9);
+box(x,e0,30,e1-e0,100,C.e,.18);box(x,e1,30,bw,100,C.h,.22);box(x,b1,30,c1-b1,100,C.e,.18);txt(x,'Emitter (n)',e0+4,24);txt(x,'Base (p)',e1+bw/2,24,C.ink,'center');txt(x,'Collector (n)',c1,24,C.ink,'right');
+x.strokeStyle=C.mute;x.lineWidth=1.5;x.setLineDash([4,3]);x.strokeRect(e1,30,bw,100);x.setLineDash([]);
+for(let i=0;i<20;i++){const f=(t*.35+i/20)%1,pass=i/20<al,y=38+(i*37)%84,xm=e0+8+f*(c1-e0-16);
+if(pass)el(x,xm,y,false,3.5);else{const stop=e1+((i*13)%100)/100*bw;if(xm<stop)el(x,xm,y,false,3.5);else{x.globalAlpha=Math.max(0,1-(xm-stop)/20);el(x,stop,y+(f*20),false,3.5);x.globalAlpha=1}}}
+txt(x,'some recombine in the base',e1+bw/2,148,C.h,'center');if(Wm>1)txt(x,'thick base: many get lost',e1+bw/2,162,C.h,'center');
+box(x,20,176,320*al,10,C.acc,.9);txt(x,(al*100).toFixed(0)+'% reach the collector',180,205,C.ink,'center');
+$('bjo').textContent=`Base thickness ${Wm.toFixed(1)} µm  →  ${(al*100).toFixed(1)}% reach the collector\nCurrent gain β ≈ ${beta>1000?'>1000':beta.toFixed(0)}  (collector current ÷ base current)\nThin base: nearly all get through. Thick base: they recombine and the transistor stops amplifying.`});
+// matrix multiply
+sim('mx',230,x=>{const A=[[1,2,0,1],[0,1,3,1],[2,0,1,2],[1,1,0,3]],B=[[1,0,2,1],[2,1,0,0],[0,3,1,2],[1,1,1,0]],k=Math.floor(t/.9)%16,ci=Math.floor(k/4),cj=k%4,ph=(t/.9)%1;
+const draw=(M,ox,oy,name,hr,hc)=>{txt(x,name,ox+32,oy-6,C.mute,'center');for(let i=0;i<4;i++)for(let j=0;j<4;j++){const h=(hr!==null&&i===hr)||(hc!==null&&j===hc);box(x,ox+j*18,oy+i*18,16,16,h?C.acc:C.line,h?.8:1);txt(x,M[i][j],ox+j*18+8,oy+i*18+12,h?C.card:C.ink,'center')}};
+const C2=A.map((r,i)=>B[0].map((_,j)=>r.reduce((s,v,m)=>s+v*B[m][j],0)));
+draw(A,20,30,'A (inputs)',ci,null);txt(x,'×',100,66,C.ink,'center');draw(B,112,30,'B (weights)',null,cj);txt(x,'=',196,66,C.ink,'center');
+txt(x,'C (result)',250,24,C.mute,'center');for(let i=0;i<4;i++)for(let j=0;j<4;j++){const done=i*4+j<k,cur=i===ci&&j===cj;box(x,218+j*18,30+i*18,16,16,cur?C.acc:done?C.e:C.line,cur?.9:done?.5:1);if(done||cur)txt(x,C2[i][j],218+j*18+8,42+i*18,cur?C.card:C.ink,'center')}
+const m=[0,1,2,3].map(q=>A[ci][q]*B[q][cj]);txt(x,`C[${ci+1}][${cj+1}] = `+m.map((v,q)=>`${A[ci][q]}×${B[q][cj]}`).join(' + ')+' = '+m.reduce((a,b)=>a+b),180,135,C.ink,'center');
+txt(x,'A CPU does these 64 multiplies one or a few at a time.',180,165,C.mute,'center');txt(x,'A tensor core does all 16 results at once.',180,182,C.acc,'center');
+box(x,20,196,320,18,C.line);box(x,20,196,320*(k+ph)/16,18,C.e,.7);txt(x,'GPU: the whole block in one step',180,209,C.ink,'center')});
+// data center power and cooling
+sim('dc',225,x=>{const P=num('dcp'),over=(P-1)/P,fl=(a,b,c,d,n,col,sp)=>{for(let i=0;i<n;i++){const f=(t*sp+i/n)%1;x.beginPath();x.arc(a+(c-a)*f,b+(d-b)*f,3,0,7);x.fillStyle=col;x.fill()}};
+const bx=(a,b,w,h,n,col)=>{box(x,a,b,w,h,col||C.line);x.strokeStyle=C.mute;x.lineWidth=1;x.strokeRect(a,b,w,h);txt(x,n,a+w/2,b+h/2+4,C.ink,'center')};
+bx(10,30,50,30,'Grid');bx(80,30,60,30,'Transf.');bx(160,30,50,30,'Backup');bx(230,30,50,30,'Rails');bx(295,22,58,46,'Chips',C.acc);
+[[60,45,80,45],[140,45,160,45],[210,45,230,45],[280,45,295,45]].forEach(a=>{arrow(x,...a,C.h,1.6);fl(a[0],a[1],a[2],a[3],2,C.h,.8)});
+txt(x,'Electricity in',10,20,C.h);txt(x,'Heat out',10,125,C.e);
+bx(295,100,58,36,'Cold plate',C.e);bx(160,100,60,36,'Chiller');bx(70,100,60,36,'Outside air');
+arrow(x,324,68,324,100,C.e,1.6);fl(324,68,324,100,2,C.e,.7);arrow(x,295,118,220,118,C.e,1.6);fl(295,118,220,118,3,C.e,.7);arrow(x,160,118,130,118,C.e,1.6);fl(160,118,130,118,3,C.e,.7);
+const w=320*over*(1.0);txt(x,'Where the building\'s power goes (PUE '+P.toFixed(2)+')',180,170,C.ink,'center');box(x,20,178,320,18,C.line);box(x,20,178,320*(1-over),18,C.acc,.8);box(x,20+320*(1-over),178,320*over,18,C.h,.7);
+txt(x,'computers '+((1-over)*100).toFixed(0)+'%',24,191,C.card);txt(x,'cooling and losses '+(over*100).toFixed(0)+'%',336,191,C.ink,'right');
+$('dco').textContent=`PUE ${P.toFixed(2)} means ${(P-1).toFixed(2)} W of overhead for every 1 W that reaches the computers.\nAt 100 MW total, ${((1-over)*100).toFixed(0)} MW does useful computing and ${(over*100).toFixed(0)} MW cools and delivers.\nEvery watt of electricity into the chips leaves as heat, which is why the cooling loop is so big.`});
