@@ -261,33 +261,58 @@ txt(x,'− end (battery)',L,Y+H+22,C.mute,'left');txt(x,'+ end (battery)',R,Y+H+
 $('dro').textContent=!drOn?'Switch is open. Electrons jiggle in place. Close the switch.':(front<R-L?'The push is racing along the wire. Electrons it has reached start moving.':'The push has crossed the whole wire (in real life: nearly the speed of light).')+'\nEach electron itself only creeps along, about a millimeter per second.'});
 // wire lab: surface charges, field, bulb, length and shape
 let wOn=false,wT0=0;const wB=document.getElementById('wsw');if(wB)wB.onclick=()=>{wOn=!wOn;wT0=t;wB.textContent=wOn?'Open the switch':'Close the switch'};
-function wirePath(L,shape){const P=[[40,60]];
- if(shape==='bend'){P.push([70,60],[70,22],[130,22],[130,60])}
- else if(shape==='twist'){const x0=70,w=70,lp=3,c=w/(2*Math.PI*lp),r=13;for(let k=0;k<=lp*24;k++){const a=k/24*2*Math.PI;P.push([x0+c*a-r*Math.sin(a),60-r*(1-Math.cos(a))])}}
- P.push([160,60]);const n=L-1;if(n>0){const x0=170,x1=300,dx=(x1-x0)/(2*n);for(let k=0;k<2*n;k++)P.push([x0+dx*(k+.5),k%2?60:34])}
- P.push([320,60]);return P}
+const WMAT={copper:{name:'Copper',col:'#d9822b',n:8.5,rho:1},silver:{name:'Silver',col:'#cfd8e3',n:5.9,rho:.95},gold:{name:'Gold',col:'#f2c230',n:5.9,rho:1.45},aluminum:{name:'Aluminum',col:'#9fb0c4',n:18.1,rho:1.58},iron:{name:'Iron',col:'#6f7f95',n:17,rho:5.8},nichrome:{name:'Nichrome (heater wire)',col:'#e0503f',n:9,rho:65}};
+function wirePath(L,shape){const Y=105,P=[[40,Y]];
+ if(shape==='bend'){P.push([70,Y],[70,Y-38],[130,Y-38],[130,Y])}
+ else if(shape==='twist'){const x0=70,w=70,lp=3,c=w/(2*Math.PI*lp),r=16;for(let k=0;k<=lp*24;k++){const a=k/24*2*Math.PI;P.push([x0+c*a-r*Math.sin(a),Y-r*(1-Math.cos(a))])}}
+ P.push([160,Y]);const n=L-1;if(n>0){const x0=170,x1=300,dx=(x1-x0)/(2*n);for(let k=0;k<2*n;k++)P.push([x0+dx*(k+.5),k%2?Y:Y-34])}
+ P.push([320,Y]);return P}
 function polyCum(P){const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return c}
 function polyAt(P,c,s){const T=c[c.length-1];s=((s%T)+T)%T;let i=1;while(i<c.length-1&&c[i]<s)i++;const f=(s-c[i-1])/((c[i]-c[i-1])||1),a=P[i-1],b=P[i],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,(b[0]-a[0])/d,(b[1]-a[1])/d]}
 let WS={on:false,ramp:0,I:0,b:0};
-sim('wr',215,x=>{const L=num('wlen'),shape=document.getElementById('wshape').value;
-const top=wirePath(L,shape),loop=top.concat([[320,170],[40,170],[40,60]]),cum=polyCum(loop),Lt=polyCum(top).pop(),Tot=cum[cum.length-1];
-const lf=Lt/280,Rw=3*lf,Rb=1,Rbulb=10,I=9/(Rbulb+Rw+Rb),I0=9/14,age=wOn?t-wT0:0,ramp=wOn?1-Math.exp(-age*6):0;
-const dropTop=I*Rw,vA=9,vB=9-dropTop,vC=vB-I*Rbulb,V=s=>{if(s<Lt)return vA-dropTop*s/Lt;if(s<Lt+25)return vB;if(s<Lt+85)return vB-I*Rbulb*(s-Lt-25)/60;if(s<Lt+110)return vC;if(s<Lt+390)return vC-I*Rb*(s-Lt-110)/280;return 0};
-x.strokeStyle=C.mute;x.lineWidth=2.5;x.beginPath();loop.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();
-// surface charges
-if(ramp>.02){x.font='bold 11px system-ui';x.textAlign='center';for(let s=6;s<Lt+390;s+=17){if(s>Lt+25&&s<Lt+110)continue;const q=(V(s)-4.5)/4.5*ramp,[px,py,tx,ty]=polyAt(loop,cum,s);if(Math.abs(q)<.06)continue;x.globalAlpha=Math.min(1,.25+Math.abs(q));x.fillStyle=q>0?C.h:C.e;x.fillText(q>0?'+':'−',px-ty*9,py+tx*9+4)}x.globalAlpha=1;
-for(let i=1;i<top.length-1;i++){const a=top[i-1],b=top[i],c2=top[i+1],u=[b[0]-a[0],b[1]-a[1]],v=[c2[0]-b[0],c2[1]-b[1]],cs=(u[0]*v[0]+u[1]*v[1])/((Math.hypot(...u)*Math.hypot(...v))||1);if(cs<.2&&Math.hypot(...u)>6&&Math.hypot(...v)>6){const q=(V(cum[i])-4.5)/4.5*ramp;x.globalAlpha=.9;x.fillStyle=C.h;x.fillText('+',b[0]-6,b[1]-8);x.fillText('+',b[0]+6,b[1]-8)}}x.globalAlpha=1}
-// field arrows inside wire
-if(ramp>.05){for(let s=20;s<Lt+390;s+=34){if(s>Lt+20&&s<Lt+115)continue;const E=s<Lt?dropTop/Lt:I*Rb/280,len=Math.min(24,Math.max(3,E*1800))*ramp,[px,py,tx,ty]=polyAt(loop,cum,s);arrow(x,px-tx*len/2,py-ty*len/2,px+tx*len/2,py+ty*len/2,C.acc,1.8)}}
-// electrons
-const nE=34,drift=wOn?Math.max(0,age-.15)*I*60:0;for(let i=0;i<nE;i++){const s=i/nE*Tot-drift,[px,py]=polyAt(loop,cum,s);if(px<64&&py>85&&py<150)continue;el(x,px,py,false,2.6)}
+sim('wr',345,x=>{const L=num('wlen'),shape=document.getElementById('wshape').value,mk=document.getElementById('wmat').value,MT=WMAT[mk];
+const top=wirePath(L,shape),loop=top.concat([[320,255],[40,255],[40,105]]),cum=polyCum(loop),Lt=polyCum(top).pop(),Tot=cum[cum.length-1];
+const lf=Lt/280,Rw=3*lf*MT.rho,Rb=1,Rbulb=10,I=9/(Rbulb+Rw+Rb),I0=9/14,age=wOn?t-wT0:0,ramp=wOn?1-Math.exp(-age*6):0;
+const dropTop=I*Rw,vA=9,vB=9-dropTop,vC=vB-I*Rbulb,K1=Lt+50,K2=Lt+100,K3=Lt+150,K4=Lt+430;
+const V=s=>{if(s<Lt)return vA-dropTop*s/Lt;if(s<K1)return vB;if(s<K2)return vB-I*Rbulb*(s-K1)/50;if(s<K3)return vC;if(s<K4)return vC-I*Rb*(s-K3)/280;return 0};
+// colourful backdrop
+let g=x.createLinearGradient(0,0,360,345);g.addColorStop(0,'rgba(70,120,255,.14)');g.addColorStop(.5,'rgba(160,90,255,.07)');g.addColorStop(1,'rgba(255,140,60,.14)');x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(2,2,356,341,14):x.rect(2,2,356,341);x.fill();
+// wire body in the colour of the metal
+x.lineJoin='round';x.lineCap='round';const wp=()=>{x.beginPath();loop.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};
+x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=11;wp();x.stroke();x.strokeStyle=MT.col;x.lineWidth=7.5;wp();x.stroke();x.strokeStyle='rgba(255,255,255,.28)';x.lineWidth=2;wp();x.stroke();
+// surface charges as coloured discs
+if(ramp>.02){x.font='bold 11px system-ui';x.textAlign='center';for(let s=6;s<K4;s+=16){if(s>K1-4&&s<K3+4)continue;const q=(V(s)-4.5)/4.5*ramp,[px,py,tx,ty]=polyAt(loop,cum,s);if(Math.abs(q)<.08)continue;const cx=px-ty*13,cy=py+tx*13;x.globalAlpha=Math.min(1,.3+Math.abs(q));x.beginPath();x.arc(cx,cy,5,0,7);x.fillStyle=q>0?'#ef476f':'#118ab2';x.fill();x.fillStyle='#fff';x.fillText(q>0?'+':'−',cx,cy+4)}x.globalAlpha=1;
+for(let i=1;i<top.length-1;i++){const a=top[i-1],b=top[i],c2=top[i+1],u=[b[0]-a[0],b[1]-a[1]],v=[c2[0]-b[0],c2[1]-b[1]],cs=(u[0]*v[0]+u[1]*v[1])/((Math.hypot(...u)*Math.hypot(...v))||1);if(cs<.2&&Math.hypot(...u)>6&&Math.hypot(...v)>6){[-7,7].forEach(o=>{x.beginPath();x.arc(b[0]+o,b[1]-14,4.5,0,7);x.fillStyle='#ef476f';x.fill();x.fillStyle='#fff';x.fillText('+',b[0]+o,b[1]-10)})}}}
+// field arrows
+if(ramp>.05){for(let s=20;s<K4;s+=34){if(s>K1-5&&s<K3+5)continue;const E=s<Lt?dropTop/Lt:I*Rb/280,len=Math.min(26,Math.max(4,E*1800))*ramp,[px,py,tx,ty]=polyAt(loop,cum,s);x.shadowColor='#ffd166';x.shadowBlur=8;arrow(x,px-tx*len/2,py-ty*len/2,px+tx*len/2,py+ty*len/2,'#ffd166',2.2);x.shadowBlur=0}}
+// electrons: bigger blue balls with a minus sign; more of them for denser metals
+const nE=Math.round(26*MT.n/8.5),dens=nE/Tot,drift=wOn?Math.max(0,age-.15)*I*60*(8.5/MT.n)**.5:0;x.font='bold 10px system-ui';x.textAlign='center';
+for(let i=0;i<nE;i++){const s=i/nE*Tot-drift,[px,py]=polyAt(loop,cum,s);if(px<62&&py>150&&py<210)continue;if(px>296&&py>150&&py<210)continue;
+x.shadowColor='#3aa0ff';x.shadowBlur=9;x.beginPath();x.arc(px,py,4.6,0,7);x.fillStyle='#2f7bff';x.fill();x.shadowBlur=0;x.strokeStyle='#bfe0ff';x.lineWidth=1;x.stroke();x.fillStyle='#fff';x.fillText('−',px,py+3.6)}
 // battery
-box(x,20,92,40,50,C.card);x.strokeStyle=C.ink;x.lineWidth=3;x.beginPath();x.moveTo(26,105);x.lineTo(54,105);x.stroke();x.lineWidth=5;x.beginPath();x.moveTo(33,120);x.lineTo(47,120);x.stroke();txt(x,'+',66,108,C.h);txt(x,'−',66,126,C.e);
-// bulb
-const b=wOn?Math.min(1,I*I*Rbulb/(I0*I0*Rbulb))*ramp:0;box(x,296,85,48,60,C.card);x.shadowColor=C.acc;x.shadowBlur=36*b;x.beginPath();x.arc(320,115,18,0,7);x.fillStyle=C.acc;x.globalAlpha=.12+.88*b;x.fill();x.globalAlpha=1;x.shadowBlur=0;x.strokeStyle=C.ink;x.lineWidth=2;x.beginPath();x.arc(320,115,18,0,7);x.stroke();
-txt(x,'bulb',320,196,C.mute,'center');txt(x,'battery',40,196,C.mute,'center');
-WS={on:wOn,ramp,I,b};const E=dropTop/Lt,E0=I0*3/280;
-$('wo').textContent=!wOn?'Switch is open. The wire is neutral: no extra charges, no field, no current. Close the switch.':(ramp<.95?'Charges are settling onto the wire surface...\n':'')+`Wire length: ${lf.toFixed(1)}×  |  wire resistance ${Rw.toFixed(1)} Ω  |  current ${I.toFixed(2)} A\nBulb brightness: ${Math.round(100*b/Math.max(ramp,.01))}%  |  push on each electron in the wire: ${Math.round(100*E/E0)}% of the short straight wire`});
+x.fillStyle=C.card;x.strokeStyle=C.mute;x.lineWidth=1.5;x.beginPath();x.rect(20,152,40,56);x.fill();x.stroke();
+x.lineCap='butt';x.strokeStyle='#ef476f';x.lineWidth=4;x.beginPath();x.moveTo(26,168);x.lineTo(54,168);x.stroke();x.strokeStyle='#118ab2';x.lineWidth=7;x.beginPath();x.moveTo(33,190);x.lineTo(47,190);x.stroke();x.lineCap='round';
+x.font='bold 15px system-ui';x.textAlign='left';x.fillStyle='#ef476f';x.fillText('+',66,172);x.fillStyle='#118ab2';x.fillText('−',66,196);txt(x,'9 V battery',50,226,C.mute,'left');
+// bulb with glow
+const b=wOn?Math.min(1,(I/I0)**2)*ramp:0,bx=320,by=180;
+if(b>.02){const rg=x.createRadialGradient(bx,by,6,bx,by,24+75*b);rg.addColorStop(0,'rgba(255,230,120,'+(.85*b)+')');rg.addColorStop(.5,'rgba(255,170,40,'+(.35*b)+')');rg.addColorStop(1,'rgba(255,140,0,0)');x.fillStyle=rg;x.beginPath();x.arc(bx,by,24+75*b,0,7);x.fill();
+for(let k=0;k<14;k++){const a=k/14*6.283+t*.3,r1=30,r2=30+22*b;x.strokeStyle='rgba(255,215,90,'+(.8*b)+')';x.lineWidth=2;x.beginPath();x.moveTo(bx+Math.cos(a)*r1,by+Math.sin(a)*r1);x.lineTo(bx+Math.cos(a)*r2,by+Math.sin(a)*r2);x.stroke()}}
+x.beginPath();x.arc(bx,by,24,0,7);const bg=x.createRadialGradient(bx-6,by-6,2,bx,by,24);bg.addColorStop(0,b>.02?'rgba(255,250,200,'+(.5+.5*b)+')':'rgba(220,235,255,.35)');bg.addColorStop(1,b>.02?'rgba(255,190,60,'+(.35+.55*b)+')':'rgba(150,170,200,.25)');x.fillStyle=C.card;x.fill();x.fillStyle=bg;x.fill();x.strokeStyle=C.ink;x.lineWidth=2.2;x.stroke();
+x.strokeStyle=b>.05?'rgb(255,'+Math.round(150+105*b)+','+Math.round(40+150*b)+')':C.mute;x.lineWidth=2.4;x.beginPath();x.moveTo(bx-9,by+14);x.lineTo(bx-9,by-2);x.lineTo(bx-4,by+6);x.lineTo(bx,by-6);x.lineTo(bx+4,by+6);x.lineTo(bx+9,by-2);x.lineTo(bx+9,by+14);x.stroke();
+txt(x,'bulb',288,184,C.mute,'right');
+// brightness meter
+txt(x,'Bulb brightness',20,296,C.ink,'left');const bgd=x.createLinearGradient(110,0,330,0);bgd.addColorStop(0,'#5b4a8a');bgd.addColorStop(.5,'#ff9f1c');bgd.addColorStop(1,'#fff3a0');box(x,110,286,190,12,C.line);x.fillStyle=bgd;x.fillRect(110,286,190*b,12);x.strokeStyle=C.mute;x.lineWidth=1;x.strokeRect(110,286,190,12);txt(x,Math.round(100*b/Math.max(ramp,.01))*(wOn?1:0)+'%',346,297,C.ink,'right');
+// legend
+x.fillStyle='#2f7bff';x.beginPath();x.arc(20,324,4.6,0,7);x.fill();txt(x,'electron (−)',28,327,C.mute);x.fillStyle='#ef476f';x.beginPath();x.arc(105,324,4.6,0,7);x.fill();txt(x,'extra +',113,327,C.mute);x.fillStyle='#118ab2';x.beginPath();x.arc(165,324,4.6,0,7);x.fill();txt(x,'extra −',173,327,C.mute);arrow(x,225,324,250,324,'#ffd166',2);txt(x,'push on electrons',256,327,C.mute);
+// material chip
+x.fillStyle=C.card;x.strokeStyle=MT.col;x.lineWidth=2.5;x.beginPath();x.roundRect?x.roundRect(14,12,332,52,10):x.rect(14,12,332,52);x.fill();x.stroke();
+x.fillStyle=MT.col;x.beginPath();x.arc(34,38,11,0,7);x.fill();x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=1;x.stroke();
+txt(x,'Wire: '+MT.name,54,32,C.ink,'left');txt(x,'Free electrons: '+(MT.n/8.5).toFixed(2)+'× copper  |  resistivity '+MT.rho.toFixed(2)+'× copper',54,48,C.mute,'left');
+const electT=MT.n*1e28*1e-8*2*lf,persec=I/1.602e-19,tot=Lt;
+WS={on:wOn,ramp,I,b};const E=dropTop/Lt,E0=I0*3/280,ex=v=>{const e=Math.floor(Math.log10(v));return (v/10**e).toFixed(1)+'×10'+String(e).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])};
+const pre=`Wire: ${MT.name}  |  about ${ex(MT.n*1e28)} free electrons in every m³ of the metal\nIn this wire (top section, ${(2*lf).toFixed(1)} m of thin 0.01 mm² wire): about ${ex(electT)} free electrons available to flow\nLength ×${lf.toFixed(1)}  |  wire resistance ${Rw.toFixed(1)} Ω  |  bulb resistance ${Rbulb} Ω`;
+const note=MT.n>9?'\nNote: more free electrons does not mean better. Collisions slow them down, and this metal has '+(MT.rho>1?MT.rho.toFixed(1)+'× the resistance of copper.':'about the same resistance as copper.'):(MT.rho>3?'\nNote: this metal makes the electrons collide a lot ('+MT.rho.toFixed(0)+'× the resistance of copper), so it heats up and robs the bulb.':'');
+$('wo').textContent=!wOn?'Switch is open. The wire is neutral: no extra charges, no field, no current. Close the switch.\n'+pre:(ramp<.95?'Charges are settling onto the wire surface...\n':'')+pre+`\nCurrent ${I.toFixed(2)} A  |  about ${ex(persec)} electrons pass the bulb every second\nBulb brightness: ${Math.round(100*b/Math.max(ramp,.01))}%  |  push on each electron in the wire: ${Math.round(100*E/E0)}% of the short straight copper wire`+note});
 
 // zoom into the filament
 sim('fil',200,x=>{const on=WS.on,r=WS.ramp,I=WS.I,b=WS.b,X0=40,X1=320,Y0=55,Y1=145,W=X1-X0;
