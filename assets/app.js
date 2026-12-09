@@ -259,3 +259,31 @@ for(let i=0;i<n;i++){const b=(i+.5)*W/n,start=b/420,moved=Math.max(0,age-start)*
 if(drOn){x.shadowColor=C.acc;x.shadowBlur=18;x.strokeStyle=C.acc;x.lineWidth=3;x.beginPath();x.moveTo(L+front,Y-H-6);x.lineTo(L+front,Y+H+6);x.stroke();x.shadowBlur=0;txt(x,'the push',Math.min(L+front,R-30),Y-H-12,C.acc,'center')}
 txt(x,'− end (battery)',L,Y+H+22,C.mute,'left');txt(x,'+ end (battery)',R,Y+H+22,C.mute,'right');
 $('dro').textContent=!drOn?'Switch is open. Electrons jiggle in place. Close the switch.':(front<R-L?'The push is racing along the wire. Electrons it has reached start moving.':'The push has crossed the whole wire (in real life: nearly the speed of light).')+'\nEach electron itself only creeps along, about a millimeter per second.'});
+// wire lab: surface charges, field, bulb, length and shape
+let wOn=false,wT0=0;const wB=document.getElementById('wsw');if(wB)wB.onclick=()=>{wOn=!wOn;wT0=t;wB.textContent=wOn?'Open the switch':'Close the switch'};
+function wirePath(L,shape){const P=[[40,60]];
+ if(shape==='bend'){P.push([70,60],[70,22],[130,22],[130,60])}
+ else if(shape==='twist'){const x0=70,w=70,lp=3,c=w/(2*Math.PI*lp),r=13;for(let k=0;k<=lp*24;k++){const a=k/24*2*Math.PI;P.push([x0+c*a-r*Math.sin(a),60-r*(1-Math.cos(a))])}}
+ P.push([160,60]);const n=L-1;if(n>0){const x0=170,x1=300,dx=(x1-x0)/(2*n);for(let k=0;k<2*n;k++)P.push([x0+dx*(k+.5),k%2?60:34])}
+ P.push([320,60]);return P}
+function polyCum(P){const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return c}
+function polyAt(P,c,s){const T=c[c.length-1];s=((s%T)+T)%T;let i=1;while(i<c.length-1&&c[i]<s)i++;const f=(s-c[i-1])/((c[i]-c[i-1])||1),a=P[i-1],b=P[i],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,(b[0]-a[0])/d,(b[1]-a[1])/d]}
+sim('wr',215,x=>{const L=num('wlen'),shape=document.getElementById('wshape').value;
+const top=wirePath(L,shape),loop=top.concat([[320,170],[40,170],[40,60]]),cum=polyCum(loop),Lt=polyCum(top).pop(),Tot=cum[cum.length-1];
+const lf=Lt/280,Rw=3*lf,Rb=1,Rbulb=10,I=9/(Rbulb+Rw+Rb),I0=9/14,age=wOn?t-wT0:0,ramp=wOn?1-Math.exp(-age*6):0;
+const dropTop=I*Rw,vA=9,vB=9-dropTop,vC=vB-I*Rbulb,V=s=>{if(s<Lt)return vA-dropTop*s/Lt;if(s<Lt+25)return vB;if(s<Lt+85)return vB-I*Rbulb*(s-Lt-25)/60;if(s<Lt+110)return vC;if(s<Lt+390)return vC-I*Rb*(s-Lt-110)/280;return 0};
+x.strokeStyle=C.mute;x.lineWidth=2.5;x.beginPath();loop.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();
+// surface charges
+if(ramp>.02){x.font='bold 11px system-ui';x.textAlign='center';for(let s=6;s<Lt+390;s+=17){if(s>Lt+25&&s<Lt+110)continue;const q=(V(s)-4.5)/4.5*ramp,[px,py,tx,ty]=polyAt(loop,cum,s);if(Math.abs(q)<.06)continue;x.globalAlpha=Math.min(1,.25+Math.abs(q));x.fillStyle=q>0?C.h:C.e;x.fillText(q>0?'+':'−',px-ty*9,py+tx*9+4)}x.globalAlpha=1;
+for(let i=1;i<top.length-1;i++){const a=top[i-1],b=top[i],c2=top[i+1],u=[b[0]-a[0],b[1]-a[1]],v=[c2[0]-b[0],c2[1]-b[1]],cs=(u[0]*v[0]+u[1]*v[1])/((Math.hypot(...u)*Math.hypot(...v))||1);if(cs<.2&&Math.hypot(...u)>6&&Math.hypot(...v)>6){const q=(V(cum[i])-4.5)/4.5*ramp;x.globalAlpha=.9;x.fillStyle=C.h;x.fillText('+',b[0]-6,b[1]-8);x.fillText('+',b[0]+6,b[1]-8)}}x.globalAlpha=1}
+// field arrows inside wire
+if(ramp>.05){for(let s=20;s<Lt+390;s+=34){if(s>Lt+20&&s<Lt+115)continue;const E=s<Lt?dropTop/Lt:I*Rb/280,len=Math.min(24,Math.max(3,E*1800))*ramp,[px,py,tx,ty]=polyAt(loop,cum,s);arrow(x,px-tx*len/2,py-ty*len/2,px+tx*len/2,py+ty*len/2,C.acc,1.8)}}
+// electrons
+const nE=34,drift=wOn?Math.max(0,age-.15)*I*60:0;for(let i=0;i<nE;i++){const s=i/nE*Tot-drift,[px,py]=polyAt(loop,cum,s);if(px<64&&py>85&&py<150)continue;el(x,px,py,false,2.6)}
+// battery
+box(x,20,92,40,50,C.card);x.strokeStyle=C.ink;x.lineWidth=3;x.beginPath();x.moveTo(26,105);x.lineTo(54,105);x.stroke();x.lineWidth=5;x.beginPath();x.moveTo(33,120);x.lineTo(47,120);x.stroke();txt(x,'+',66,108,C.h);txt(x,'−',66,126,C.e);
+// bulb
+const b=wOn?Math.min(1,I*I*Rbulb/(I0*I0*Rbulb))*ramp:0;box(x,296,85,48,60,C.card);x.shadowColor=C.acc;x.shadowBlur=36*b;x.beginPath();x.arc(320,115,18,0,7);x.fillStyle=C.acc;x.globalAlpha=.12+.88*b;x.fill();x.globalAlpha=1;x.shadowBlur=0;x.strokeStyle=C.ink;x.lineWidth=2;x.beginPath();x.arc(320,115,18,0,7);x.stroke();
+txt(x,'bulb',320,196,C.mute,'center');txt(x,'battery',40,196,C.mute,'center');
+const E=dropTop/Lt,E0=I0*3/280;
+$('wo').textContent=!wOn?'Switch is open. The wire is neutral: no extra charges, no field, no current. Close the switch.':(ramp<.95?'Charges are settling onto the wire surface...\n':'')+`Wire length: ${lf.toFixed(1)}×  |  wire resistance ${Rw.toFixed(1)} Ω  |  current ${I.toFixed(2)} A\nBulb brightness: ${Math.round(100*b/Math.max(ramp,.01))}%  |  push on each electron in the wire: ${Math.round(100*E/E0)}% of the short straight wire`});
