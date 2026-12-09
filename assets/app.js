@@ -148,7 +148,6 @@ $('rs').innerHTML='<span>Sum</span>'+[16,8,4,2,1].map(v=>`<i class="${s&v?'on':'
 document.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){bit[b.dataset.r]^=+b.dataset.v;add()}});add();
 const hall=()=>{const mw=num('rk')*num('kw')*num('pu')/1000,g=mw*8760/1000;$('xo6').textContent=`${num('rk')} racks × ${num('kw')} kW × PUE ${num('pu')}\n= ${mw.toFixed(1)} MW from the grid\n= ${g.toFixed(0)} GWh per year\n≈ ${Math.round(g*1e6/10500).toLocaleString('en-US')} homes`};['rk','kw','pu'].forEach(i=>$(i).oninput=hall);hall();
 let score=0;document.querySelectorAll('.qz').forEach(d=>d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||d.dataset.done)return;d.dataset.done=1;const ok=b.dataset.ok==='1';score+=ok;b.className=ok?'right':'wrong';d.querySelector('[data-ok="1"]').className='right';$('score').textContent=`Score: ${score} of ${document.querySelectorAll('.qz[data-done]').length} answered`}));
-
 // ===== shared behaviours =====
 const R0=document.documentElement,save=(a,b)=>{try{localStorage.setItem(a,b)}catch(e){}};
 const label=()=>{$('theme').textContent=R0.dataset.theme==='dark'?'☀️ Light':'🌙 Dark';$('level').textContent=document.body.classList.contains('easy')?'📐 Show full math':'🙂 Easy mode'};
@@ -252,3 +251,11 @@ L.querySelector('.nx').onclick=()=>{if(done)return;if(ph===0){ir=P[pc][0]}if(ph=
 document.querySelectorAll('.tree').forEach(T=>{const o=T.parentElement.querySelector('.tinfo');T.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{T.querySelectorAll('[data-info]').forEach(z=>z.setAttribute('aria-pressed',z===b));o.innerHTML=b.dataset.info})});
 document.querySelectorAll('.tabs').forEach(T=>{const p=T.parentElement.querySelectorAll('.tabpane');T.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{T.querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===b));p.forEach((q,j)=>q.style.display=i===j?'':'none')});p.forEach((q,j)=>q.style.display=j?'none':'');T.querySelector('button').setAttribute('aria-pressed',true)});
 label();
+// slow electrons, fast push
+let drOn=false,drT0=0;const drB=document.getElementById('drsw');if(drB)drB.onclick=()=>{drOn=!drOn;drT0=t;drB.textContent=drOn?'Open the switch':'Close the switch'};
+sim('dr',170,x=>{const L=30,R=330,Y=85,H=28,W=R-L-28,n=15,age=drOn?t-drT0:0,front=drOn?Math.min(age*420,R-L):0;
+x.strokeStyle=C.mute;x.lineWidth=2.5;x.strokeRect(L,Y-H,R-L,2*H);
+for(let i=0;i<n;i++){const b=(i+.5)*W/n,start=b/420,moved=Math.max(0,age-start)*14,px=L+14+((b+moved)%W),py=Y+Math.sin(i*7+t*3)*9,go=drOn&&age>start;el(x,px,py,false,go?4:3);}
+if(drOn){x.shadowColor=C.acc;x.shadowBlur=18;x.strokeStyle=C.acc;x.lineWidth=3;x.beginPath();x.moveTo(L+front,Y-H-6);x.lineTo(L+front,Y+H+6);x.stroke();x.shadowBlur=0;txt(x,'the push',Math.min(L+front,R-30),Y-H-12,C.acc,'center')}
+txt(x,'− end (battery)',L,Y+H+22,C.mute,'left');txt(x,'+ end (battery)',R,Y+H+22,C.mute,'right');
+$('dro').textContent=!drOn?'Switch is open. Electrons jiggle in place. Close the switch.':(front<R-L?'The push is racing along the wire. Electrons it has reached start moving.':'The push has crossed the whole wire (in real life: nearly the speed of light).')+'\nEach electron itself only creeps along, about a millimeter per second.'});
