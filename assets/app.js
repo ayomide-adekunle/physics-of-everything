@@ -434,3 +434,49 @@ arrow(x,324,68,324,100,C.e,1.6);fl(324,68,324,100,2,C.e,.7);arrow(x,295,118,220,
 const w=320*over*(1.0);txt(x,'Where the building\'s power goes (PUE '+P.toFixed(2)+')',180,170,C.ink,'center');box(x,20,178,320,18,C.line);box(x,20,178,320*(1-over),18,C.acc,.8);box(x,20+320*(1-over),178,320*over,18,C.h,.7);
 txt(x,'computers '+((1-over)*100).toFixed(0)+'%',24,191,C.card);txt(x,'cooling and losses '+(over*100).toFixed(0)+'%',336,191,C.ink,'right');
 $('dco').textContent=`PUE ${P.toFixed(2)} means ${(P-1).toFixed(2)} W of overhead for every 1 W that reaches the computers.\nAt 100 MW total, ${((1-over)*100).toFixed(0)} MW does useful computing and ${(over*100).toFixed(0)} MW cools and delivers.\nEvery watt of electricity into the chips leaves as heat, which is why the cooling loop is so big.`});
+// ===== battery chemistry lab =====
+const CE={Q:0,f:1,on:false,ev:[],acc:0,drift:0};
+(function(){const sw=document.getElementById('cesw'),rs=document.getElementById('cerst');if(sw)sw.onclick=()=>{CE.on=!CE.on;sw.textContent=CE.on?'Open the switch':'Close the switch'};if(rs)rs.onclick=()=>{CE.Q=0;CE.f=1;CE.ev=[];CE.on=false;CE.drift=0;if(sw)sw.textContent='Close the switch'}})();
+const CT={zn:{name:'Zinc–copper cell',V0:1.1,kp:3,shape:'ion',lion:'2+',rion:'2+',lname:'zinc plate',rname:'copper plate',an:'sulfate ions',wall:'porous wall',lcol:[170,175,215],rcol:[40,150,230],fade:true,lc:'#b388ff',rs:'#2ec4b6',re:'#d9822b',pc:'#aab4c0',qc:'#d9822b',
+ leq:'Zn → Zn²⁺ + 2e⁻   (zinc loses electrons)',req:'Cu²⁺ + 2e⁻ → Cu   (copper ions gain them)'},
+ aaa:{name:'AAA alkaline battery',V0:1.5,kp:20,shape:'pill',lion:'ZnO',rion:'MnO₂',lname:'zinc powder',rname:'MnO₂ + graphite',an:'hydroxide ions',wall:'paper separator',lcol:[190,190,190],rcol:[90,80,70],fade:false,lc:'#e0e0e0',rs:'#4a4038',re:'#8b7d6b',pc:'#9aa3ad',qc:'#4a4038',
+ leq:'Zn + 2OH⁻ → ZnO + H₂O + 2e⁻   (zinc loses electrons)',req:'2MnO₂ + H₂O + 2e⁻ → Mn₂O₃ + 2OH⁻   (MnO₂ gains them)'}};
+sim('cell',352,(x,dt)=>{const T=CT[document.getElementById('cetype').value],spd=num('cespd'),on=CE.on,st=Math.min(dt,.05);
+if(st>0){const P=T.kp*CE.f*(1-CE.Q);CE.Q+=(P-(on?CE.Q:0))*st;CE.Q=Math.max(0,Math.min(1,CE.Q));CE.f=Math.max(0,CE.f-.008*P*st*(on?spd:1));CE.acc+=P*3*st;while(CE.acc>=1){CE.acc-=1;CE.ev.push({a:t,y:R()})}CE.ev=CE.ev.filter(e=>t-e.a<1.4);CE.drift+=(on?CE.Q:0)*80*st}
+const Q=CE.Q,f=CE.f,I=on?Q:0,Iref=T.kp/(T.kp+1),b=on?Math.min(1,(I/Iref)**2):0,V=T.V0*Q;
+let g=x.createLinearGradient(0,0,360,352);g.addColorStop(0,'rgba(70,120,255,.12)');g.addColorStop(1,'rgba(255,140,60,.12)');x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(2,2,356,348,14):x.rect(2,2,356,348);x.fill();
+// beaker and liquids
+const rc=T.rcol,lc=T.lcol;x.fillStyle='rgba('+lc+','+.22+')';x.fillRect(20,112,160,208);x.fillStyle='rgba('+rc+','+(T.fade?.1+.3*f:.3)+')';x.fillRect(180,112,160,208);
+x.strokeStyle=C.mute;x.lineWidth=2.5;x.beginPath();x.moveTo(20,100);x.lineTo(20,320);x.lineTo(340,320);x.lineTo(340,100);x.stroke();x.setLineDash([5,4]);x.lineWidth=2;x.beginPath();x.moveTo(180,112);x.lineTo(180,320);x.stroke();x.setLineDash([]);
+// plates
+const zw=6+16*f,cw=6+16*(1-f);x.fillStyle=T.pc;x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=1.5;x.fillRect(75-zw/2,100,zw,190);x.strokeRect(75-zw/2,100,zw,190);x.fillStyle=T.qc;x.fillRect(285-cw/2,100,cw,190);x.strokeRect(285-cw/2,100,cw,190);
+txt(x,T.lname,75,337,C.ink,'center');txt(x,T.rname,285,337,C.ink,'center');txt(x,T.wall,180,337,C.mute,'center');
+// resting ions (products on the left, reactants on the right)
+const ion=(px,py,col,lab)=>{x.fillStyle=col;if(T.shape==='ion'){x.beginPath();x.arc(px,py,7,0,7);x.fill();txt(x,lab,px,py+3,'#111','center')}else{x.beginPath();x.roundRect?x.roundRect(px-14,py-7,28,14,4):x.rect(px-14,py-7,28,14);x.fill();x.font='bold 8px system-ui';x.textAlign='center';x.fillStyle=col==='#e0e0e0'?'#111':'#fff';x.fillText(lab,px,py+3)}};
+const nl=Math.round(12*(1-f)),nr=Math.round(12*f);for(let i=0;i<nl;i++)ion(102+((i*47)%62)+Math.sin(t*1.3+i)*2,135+((i*37)%150)+Math.cos(t*1.1+i)*2,T.lc,T.lion);for(let i=0;i<nr;i++)ion(212+((i*43)%62)+Math.sin(t*1.2+i)*2,135+((i*31)%150)+Math.cos(t*1.4+i)*2,T.rs,T.rion);
+// reaction events
+for(const e of CE.ev){const u=(t-e.a)/1.4,y=130+e.y*150;x.globalAlpha=1-u*u;ion(75+zw/2+8+u*30,y,T.lc,T.lion);const ux=285-cw/2-8-(1-u)*34;ion(ux,y,u>.8?T.re:T.rs,T.rion);x.globalAlpha=1}
+// anions carrying current through the liquid
+for(let i=0;i<8;i++){const ax=on?340-14-((i*26+CE.drift*.8)%(300-110))*(1)-0:300-i*20,px=(on?(300-((i*24+CE.drift*.9)%190)):(300-i*22)),py=140+((i*41)%140);x.fillStyle='#ffd166';x.fillRect(px-5,py-5,10,10);txt(x,'−',px,py+3,'#111','center')}
+txt(x,T.an+' drift this way ←',180,128,C.mute,'center');
+// wire
+x.lineJoin='round';x.lineCap='round';const wire=(pts)=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()};
+const sw1=[[75,100],[75,60],[112,60]],sw2=[[128,60],[285,60],[285,100]];x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=8;wire(sw1);wire(sw2);x.strokeStyle='#b08968';x.lineWidth=5;wire(sw1);wire(sw2);
+if(on){x.beginPath();x.moveTo(112,60);x.lineTo(128,60);x.strokeStyle='#b08968';x.stroke()}else{x.beginPath();x.moveTo(112,60);x.lineTo(124,46);x.strokeStyle=C.ink;x.lineWidth=3;x.stroke()}
+x.fillStyle=C.ink;x.beginPath();x.arc(112,60,3.5,0,7);x.arc(128,60,3.5,0,7);x.fill();txt(x,'switch',120,82,C.mute,'center');
+// surface charges along the wire
+const Pp=[[75,265],[75,60],[285,60],[285,265]],cum=polyCum(Pp),Tl=cum[cum.length-1];
+x.font='bold 10px system-ui';x.textAlign='center';for(let u=0;u<=1.001;u+=.07){const s=205+u*210,q=(.5-u)*2*Q;if(Math.abs(q)<.12)continue;if(u>.38&&u<.62)continue;const[px,py]=polyAt(Pp,cum,s);x.globalAlpha=Math.min(1,.3+Math.abs(q));x.beginPath();x.arc(px,py-13,5,0,7);x.fillStyle=q>0?'#ef476f':'#118ab2';x.fill();x.fillStyle='#fff';x.fillText(q>0?'+':'−',px,py-9.5)}x.globalAlpha=1;
+if(on){for(let s=235;s<400;s+=40){if(s>330&&s<370)continue;const[px,py]=polyAt(Pp,cum,s),len=22*Q;x.shadowColor='#ffd166';x.shadowBlur=6;arrow(x,px-len/2,py,px+len/2,py,'#ffd166',2);x.shadowBlur=0}}
+// electrons
+x.font='bold 9px system-ui';const nE=20;for(let i=0;i<nE;i++){const s=(i/nE*Tl+CE.drift)%Tl,[px,py]=polyAt(Pp,cum,s),jx=on?0:Math.sin(t*3+i)*1.2,fade=Math.min(1,s/16,(Tl-s)/16);if(!on&&py<62&&px>108&&px<132)continue;x.globalAlpha=fade;x.shadowColor='#3aa0ff';x.shadowBlur=8;x.beginPath();x.arc(px+jx,py,4.3,0,7);x.fillStyle='#2f7bff';x.fill();x.shadowBlur=0;x.fillStyle='#fff';x.fillText('−',px+jx,py+3.3)}x.globalAlpha=1;
+// terminal badges
+x.globalAlpha=.3+.7*Q;x.beginPath();x.arc(75,40,10,0,7);x.fillStyle='#118ab2';x.fill();x.beginPath();x.arc(285,40,10,0,7);x.fillStyle='#ef476f';x.fill();x.globalAlpha=1;x.font='bold 13px system-ui';x.fillStyle='#fff';x.textAlign='center';x.fillText('−',75,45);x.fillText('+',285,45);
+// bulb
+const bx=200,by=60;if(b>.02){const rg=x.createRadialGradient(bx,by,4,bx,by,18+50*b);rg.addColorStop(0,'rgba(255,230,120,'+.85*b+')');rg.addColorStop(1,'rgba(255,140,0,0)');x.fillStyle=rg;x.beginPath();x.arc(bx,by,18+50*b,0,7);x.fill()}
+x.beginPath();x.arc(bx,by,14,0,7);x.fillStyle=C.card;x.fill();x.fillStyle=b>.02?'rgba(255,215,90,'+(.3+.7*b)+')':'rgba(150,170,200,.25)';x.fill();x.strokeStyle=C.ink;x.lineWidth=2;x.stroke();txt(x,'bulb',bx,by+30,C.mute,'center');
+// gauges
+txt(x,'Terminal voltage',12,14,C.mute,'left');x.font='bold 15px system-ui';x.fillStyle=C.ink;x.textAlign='left';x.fillText(V.toFixed(2)+' V',12,32);
+txt(x,'Chemical fuel left',348,14,C.mute,'right');box(x,208,19,140,10,C.line);const fg=x.createLinearGradient(208,0,348,0);fg.addColorStop(0,'#ef476f');fg.addColorStop(.5,'#ffd166');fg.addColorStop(1,'#06d6a0');x.fillStyle=fg;x.fillRect(208,19,140*f,10);x.strokeStyle=C.mute;x.lineWidth=1;x.strokeRect(208,19,140,10);
+const dead=f<.06;
+$('cello').textContent=T.name+'\nNegative end: '+T.leq+'\nPositive end: '+T.req+'\n\n'+(!on?(Q<.95?'The reactions are running for a moment and the terminals are charging up...':'Switch open. The reactions ran for a moment and then stopped. The charge on the terminals now pushes back as hard as the chemistry pulls, so nothing flows. Voltage = '+V.toFixed(2)+' V.'):(dead?'The fuel is gone. The reactions can no longer keep up, so the voltage collapses and the bulb goes dark. The battery still has all its electrons. It has run out of chemical energy.':'Current is flowing. Electrons leaving the negative end are replaced by the zinc reaction, and electrons arriving at the positive end are used up by the other reaction. Fuel left: '+Math.round(f*100)+'%.'))});
