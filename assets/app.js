@@ -755,3 +755,74 @@ if(n>=2)s=box('Transport (TCP): which program, which piece, in order','var(--acc
 if(n>=3)s=box('Internet (IP): from where to where','var(--h)','<div><code>from 41.58.x.x → to 142.250.x.x</code></div>'+s);
 if(n>=4)s=box('Link (Wi-Fi, 4G, fibre): the next hop only','var(--mute)','<div><code>to the router in the next room</code></div>'+s);
 $('lyo').innerHTML=n===0?'Slide to wrap your message in envelopes, one per layer.':s};tick('lys',f);f()})();
+// ===== round 6: video game labs =====
+// ---- playable Pong with the "counters" view ----
+const PG={by:.5,l:{y:.5},r:{y:.5},b:{x:.5,y:.5,vx:.55,vy:.2},sl:0,sr:0,hits:0,serve:0,py:.5};
+(()=>{const c=$('pong');if(!c||!c.addEventListener)return;const mv=e=>{const r=c.getBoundingClientRect();PG.l.y=Math.max(.08,Math.min(.92,(e.clientY-r.top)/r.height));$('pgy').value=Math.round(PG.l.y*100)};c.addEventListener('pointermove',mv);c.addEventListener('pointerdown',mv);c.style.touchAction='pan-x pinch-zoom';tick('pgy',()=>{PG.l.y=num('pgy')/100})})();
+function pgReset(dir){PG.b.x=.5;PG.b.y=.3+R()*.4;PG.b.vx=.5*dir;PG.b.vy=(R()-.5)*.35;PG.hits=0}
+sim('pong',250,(x,dt)=>{const W=320,H=200,X0=20,Y0=14,st=Math.min(dt,.04),b=PG.b,ph=.09,show=$('pgshow').checked;
+// AI paddle follows the ball, a bit slowly (so you can win)
+PG.r.y+=Math.max(-.5*st,Math.min(.5*st,(b.y-PG.r.y)))*.9;
+b.x+=b.vx*st*(1+PG.hits*.04);b.y+=b.vy*st*(1+PG.hits*.04);
+if(b.y<.02){b.y=.02;b.vy=Math.abs(b.vy)}if(b.y>.98){b.y=.98;b.vy=-Math.abs(b.vy)}
+const hit=(p,dir)=>{const off=(b.y-p.y)/ph;if(Math.abs(off)<=1.15){const seg=Math.max(-3.5,Math.min(3.5,Math.round(off*3.5)));b.vx=Math.abs(b.vx)*dir;b.vy=seg*.1;PG.hits++;return true}return false};
+if(b.x<.04&&b.vx<0){if(!hit(PG.l,1)&&b.x<-.02){PG.sr++;pgReset(1)}}
+if(b.x>.96&&b.vx>0){if(!hit(PG.r,-1)&&b.x>1.02){PG.sl++;pgReset(-1)}}
+x.fillStyle='#000';x.fillRect(X0,Y0,W,H);x.strokeStyle=C.line;x.strokeRect(X0,Y0,W,H);
+x.fillStyle='#555';for(let y=0;y<H;y+=12)x.fillRect(X0+W/2-1,Y0+y,2,6);
+const px=v=>X0+v*W,py=v=>Y0+v*H;x.fillStyle='#fff';
+x.fillRect(X0+6,py(PG.l.y-ph),5,ph*2*H);x.fillRect(X0+W-11,py(PG.r.y-ph),5,ph*2*H);x.fillRect(px(b.x)-3,py(b.y)-3,6,6);
+x.font='700 22px ui-monospace';x.textAlign='center';x.fillText(PG.sl,X0+W/2-40,Y0+28);x.fillText(PG.sr,X0+W/2+40,Y0+28);
+if(show){const row=Math.floor((t*45)%H),sy=Y0+row;x.fillStyle='rgba(80,200,255,.25)';x.fillRect(X0,sy,W,2);const ry=row/H;
+const onBall=Math.abs(ry-b.y)<3/H,onL=Math.abs(ry-PG.l.y)<ph,onR=Math.abs(ry-PG.r.y)<ph;
+x.fillStyle='rgba(80,200,255,.95)';x.beginPath();x.arc(X0+((t*900)%W),sy+1,3,0,7);x.fill();
+if(onBall){x.fillStyle='rgba(255,200,60,.7)';x.fillRect(px(b.x)-3,sy-1,6,3)}
+$('pgo').textContent=`Line counter = ${row}.  Does this line cross the ball? ${onBall?'YES, the comparator fires, so a white dot is drawn':'no'}.  Left paddle? ${onL?'yes':'no'}.  Right paddle? ${onR?'yes':'no'}.\nThe screen is never stored. It is re-decided, dot by dot, 60 times a second.`}
+else $('pgo').textContent='Move the paddle by dragging on the screen (or use the slider). The side of the paddle you hit with changes the ball\'s angle, as in the original.'});
+
+// ---- racing the beam ----
+sim('beam',250,(x,dt)=>{const N=48,pic=y=>{const u=y/N;if(u<.3)return[20+u*300,60,200];if(u<.55)return[250,170-(u-.3)*400,40];if(u<.8)return[40,150+(u-.55)*200,80];return[120,80,40]},sp=num('bmsp'),stop=$('bmstop').checked,ram=128;
+if(!BM.init){BM.init=true;BM.p=0;BM.row=[]}BM.p=(BM.p+dt*sp*8)%(N+8);const bl=Math.floor(BM.p),limit=stop?Math.floor(N*.5):N;
+const W=200,H=190,X0=20,Y0=10,ch=H/N;x.fillStyle='#000';x.fillRect(X0,Y0,W,H);
+if(BM.p<1)BM.row=[];
+for(let y=0;y<Math.min(bl,N);y++){const c=y<limit?pic(y):pic(limit-1);if(y<limit)BM.row[y]=c;const cc=BM.row[y]||pic(Math.max(0,limit-1));x.fillStyle=`rgb(${cc[0]|0},${cc[1]|0},${cc[2]|0})`;x.fillRect(X0,Y0+y*ch,W,ch+.5)}
+if(bl<N){x.fillStyle='#fff';x.fillRect(X0,Y0+bl*ch,W,1.5);x.beginPath();x.arc(X0+((t*200)%W),Y0+bl*ch+1,3,0,7);x.fillStyle='#8cf';x.fill()}
+x.strokeStyle=C.line;x.strokeRect(X0,Y0,W,H);
+txt(x,'the beam',236,24,C.ink);txt(x,'paints one',236,38,C.mute);txt(x,'line at a time,',236,52,C.mute);txt(x,'left to right,',236,66,C.mute);txt(x,'top to bottom',236,80,C.mute);
+txt(x,'CPU: "set the colour',236,112,C.acc);txt(x,'for the NEXT line"',236,126,C.acc);
+txt(x,stop?'⚠ CPU stopped halfway:':'CPU keeping up',236,158,stop?C.h:C.e);txt(x,stop?'the rest repeats one colour':'every line is fresh',236,172,stop?C.h:C.mute);
+const full=160*192/8;$('bmo').textContent=`A picture with 160 × 192 dots at 1 bit each would need ${full.toLocaleString('en-US')} bytes. The Atari 2600 had ${ram} bytes of RAM, ${Math.round(full/ram)} times too little.\nSo the processor never stores the picture. It sets the colours line by line, just in time, while the beam is drawing it.`});
+const BM={init:false};
+
+// ---- a Spacewar-style flight lab ----
+const SW={a:{x:90,y:140,vx:0,vy:-20,ang:-Math.PI/2,alive:1,t:0},b:{x:270,y:140,vx:0,vy:20,ang:Math.PI/2,alive:1,t:0},tp:[],sa:0,sb:0,k:{l:0,r:0,t:0,f:0},cd:0,cdb:0,msg:''};
+(()=>{const m={swl:'l',swr:'r',swt:'t',swf:'f'};Object.keys(m).forEach(id=>{const b=$(id);if(!b||!b.addEventListener)return;b.style.touchAction='none';const on=e=>{e.preventDefault();SW.k[m[id]]=1},off=()=>{SW.k[m[id]]=0};b.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,off))});
+const h=$('swh');if(h&&h.addEventListener)h.onclick=()=>{const s=SW.a;s.x=30+R()*300;s.y=30+R()*220;s.vx=s.vy=0};
+addEventListener('keydown',e=>{const k={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'t',' ':'f'}[e.key];if(k&&document.activeElement===document.body&&$('swar').getBoundingClientRect&&inView($('swar'))){SW.k[k]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{const k={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'t',' ':'f'}[e.key];if(k)SW.k[k]=0})})();
+function inView(c){const r=c.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}
+sim('swar',290,(x,dt)=>{const W=360,H=290,cx=W/2,cy=H/2,st=Math.min(dt,.04),g=$('swg').checked?9000:0;
+const step=(s,k,ai)=>{if(!s.alive){s.t-=st;if(s.t<=0){s.alive=1;s.x=ai?300:60;s.y=ai?60:230;s.vx=s.vy=0}return}
+if(k.l)s.ang-=3.2*st;if(k.r)s.ang+=3.2*st;if(k.t){s.vx+=Math.cos(s.ang)*70*st;s.vy+=Math.sin(s.ang)*70*st}
+const dx=cx-s.x,dy=cy-s.y,r2=Math.max(400,dx*dx+dy*dy),r=Math.sqrt(r2);s.vx+=dx/r*g/r2*st*60;s.vy+=dy/r*g/r2*st*60;
+s.x=(s.x+s.vx*st+W)%W;s.y=(s.y+s.vy*st+H)%H;if(Math.hypot(cx-s.x,cy-s.y)<9&&g>0){s.alive=0;s.t=1.5}};
+// simple computer opponent
+const A=SW.b,P=SW.a;const want=Math.atan2(P.y-A.y,P.x-A.x);let d=((want-A.ang+Math.PI*3)%(Math.PI*2))-Math.PI;const kb={l:d<-.1?1:0,r:d>.1?1:0,t:Math.abs(d)<.4&&Math.hypot(P.x-A.x,P.y-A.y)>90?1:0,f:0};
+SW.cd-=st;SW.cdb-=st;
+step(SW.a,SW.k,false);step(SW.b,kb,true);
+const fire=(s,own)=>{SW.tp.push({x:s.x+Math.cos(s.ang)*10,y:s.y+Math.sin(s.ang)*10,vx:s.vx+Math.cos(s.ang)*160,vy:s.vy+Math.sin(s.ang)*160,l:1.6,o:own})};
+if(SW.k.f&&SW.cd<=0&&SW.a.alive){fire(SW.a,'a');SW.cd=.35}if(SW.b.alive&&Math.abs(d)<.15&&SW.cdb<=0&&R()<.5){fire(SW.b,'b');SW.cdb=1.1}
+for(const p of SW.tp){p.x=(p.x+p.vx*st+W)%W;p.y=(p.y+p.vy*st+H)%H;p.l-=st;const T=p.o==='a'?SW.b:SW.a;if(T.alive&&Math.hypot(T.x-p.x,T.y-p.y)<9){p.l=0;T.alive=0;T.t=1.5;if(p.o==='a')SW.sa++;else SW.sb++}}
+SW.tp=SW.tp.filter(p=>p.l>0);
+x.fillStyle='#000';x.fillRect(0,0,W,H);
+if(g>0){x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4;x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*7,cy+Math.sin(a)*7)}x.stroke()}
+const ship=(s,col,wedge)=>{if(!s.alive)return;x.save();x.translate(s.x,s.y);x.rotate(s.ang);x.strokeStyle=col;x.lineWidth=1.6;x.beginPath();if(wedge){x.moveTo(10,0);x.lineTo(-8,6);x.lineTo(-4,0);x.lineTo(-8,-6)}else{x.moveTo(12,0);x.lineTo(-8,3);x.lineTo(-8,-3)}x.closePath();x.stroke();x.restore()};
+ship(SW.a,'#8cf',false);ship(SW.b,'#fc6',true);x.fillStyle='#fff';for(const p of SW.tp)x.fillRect(p.x-1,p.y-1,2,2);
+x.font='700 14px ui-monospace';x.textAlign='left';x.fillStyle='#8cf';x.fillText('you '+SW.sa,8,18);x.textAlign='right';x.fillStyle='#fc6';x.fillText('computer '+SW.sb,W-8,18);
+$('swo').textContent=g>0?'The star pulls on everything, like a real planet. Fly in a curve and let gravity do the work. Fall into the star and you are lost.':'Gravity is off. With no air or gravity, a ship keeps drifting the way it was going until you thrust again.'});
+
+// ---- then and now calculator ----
+(()=>{const E={pong:['Pong arcade (1972)',0,0,0,60,'73 chips of fixed logic and no memory for the picture. The picture is worked out live, dot by dot.'],a2600:['Atari 2600 (1977)',160,192,1,60,'128 bytes of RAM for everything: game state, scores, and the stack.'],nes:['NES (1985)',256,240,8,60,'2 KB of RAM and a few KB of video memory. Tiles and sprites, built by a picture chip.'],ps1:['PlayStation (1994)',320,240,16,30,'2 MB of main RAM and 1 MB of video RAM. First mass-market 3D.'],now:['A 2020s console or PC',3840,2160,32,60,'Many gigabytes of RAM. A GPU with thousands of small processors draws every dot afresh.']};
+const f=()=>{const k=$('gera').value,e=E[k];if(!e)return;const px=e[1]*e[2],by=px*e[3]/8,ps=px*e[4];
+$('gcmo').textContent=`${e[0]}\n${e[1]?`Screen: ${e[1]} × ${e[2]} = ${px.toLocaleString('en-US')} dots, ${e[4]} frames a second.\nA stored picture would need about ${by>=1e6?(by/1e6).toFixed(1)+' million':Math.round(by).toLocaleString('en-US')} bytes (${e[3]} bits per dot).\nDots to deliver each second: ${ps>=1e6?(ps/1e6).toFixed(0)+' million':ps.toLocaleString('en-US')}.`:'No stored screen at all. No dots are remembered: logic circuits decide the colour of each dot as the TV beam passes.'}\n${e[5]}`};
+const s=$('gera');if(s&&s.addEventListener){s.addEventListener('change',f)}f()})();

@@ -5,7 +5,8 @@ An interactive, beginner-friendly course that follows one story: from the electr
 - Open `index.html` (or the GitHub Pages link).
 - Chapter 1, `transistors/`: lessons 0 to 14 (lesson 4 is the vacuum-tube lesson).
 - Chapter 2, `microchip/`: lessons M1 to M8.
-- Chapter 3, `communication/`: the telephone, mobile phones and the internet.
+- Chapter 3, `games/`: how the first video games were built (Tennis for Two, Spacewar!, Pong, Atari 2600).
+- Chapter 4, `communication/`: the telephone, mobile phones and the internet.
 - `assets/style.css` and `assets/app.js` are shared by every page.
 - Easy mode hides the equations. "Show full math" reveals them.
 
