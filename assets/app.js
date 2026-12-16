@@ -563,3 +563,195 @@ elec([[190,Ty],[190,250],[205,250],[205,354],[190,354],[190,By]],ACS.drL,10,(px,
 txt(x,'AC in',54,352,C.mute,'left');txt(x,'bulb',214,398,C.mute,'left');if(mode===3)txt(x,'capacitor',170,398,C.mute,'right')}
 const note0=['Plain AC: the push flips back and forth. The electrons shuffle one way, then the other. The bulb gets the same heat either way, so it glows.','One diode: only the positive half of each cycle gets through. The bulb is on half the time and gets pulses. The electrons move one way and rest.','Four diodes (a bridge): the diodes steer both halves through the bulb in the same direction. The electrons in the bulb always go one way, even though the ones near the outlet still shuffle.','Bridge and a capacitor: the capacitor fills at each peak and feeds the bulb between peaks. The bulb voltage is much steadier, which is close to DC.'][mode];
 $('aco').textContent=note0+'\nShown in slow motion. Real mains flips '+'60 times a second (50 in many countries), far too fast to see.'});
+// ===== round 5: vacuum tubes, telephone, mobile, internet labs =====
+const tick=(id,f)=>{const e=$(id);if(e&&e.addEventListener)e.addEventListener('input',f)};
+const setBtns=(sel,get,set)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>{set(b);document.querySelectorAll(sel).forEach(o=>o.setAttribute('aria-pressed',o===b))});
+
+// ---- vacuum tube: diode and triode ----
+const TB={pts:[],acc:0,hist:[]};
+const tubeI=(vp,vg,tri)=>{const mu=20,e=tri?vp/mu+vg:vp/mu;return e>0?.9*Math.pow(e,1.5):0};
+sim('tube',300,(x,dt)=>{const tri=$('tmode').value==='triode',vp=num('tvp'),vg=num('tvg')/10,wig=$('twig').checked,w=wig?.5*Math.sin(t*3.2):0,I=tubeI(vp,vg+w,tri),st=Math.min(dt,.05);
+// glass
+x.strokeStyle=C.mute;x.lineWidth=2;x.fillStyle=C.card;x.beginPath();x.roundRect(30,18,300,150,[60,60,14,14]);x.fill();x.stroke();
+txt(x,'vacuum: nothing but empty space inside',180,34,C.mute,'center');
+// cathode (filament glows)
+const heat=.55+.15*Math.sin(t*2);box(x,66,70,8,70,`rgba(255,${120+60*heat|0},40,.9)`);txt(x,'hot filament',70,60,C.acc,'center');txt(x,'(cathode)',70,184,C.mute,'center');
+// grid
+if(tri){x.strokeStyle=C.h;x.lineWidth=2;for(let y=52;y<150;y+=8){x.beginPath();x.moveTo(150,y);x.lineTo(150,y+3);x.stroke()}txt(x,'grid',150,45,C.h,'center');txt(x,vg.toFixed(1)+' V',150,184,C.h,'center')}
+// plate
+box(x,270,48,8,100,C.line);x.strokeStyle=C.mute;x.strokeRect(270,48,8,100);txt(x,'plate',274,42,C.ink,'center');txt(x,'(anode)',274,184,C.mute,'center');
+// cloud and stream
+if(!TB.cl){TB.cl=Array.from({length:16},()=>({x:80+R()*18,y:72+R()*66}))}
+for(const c of TB.cl){c.x+=(R()-.5)*30*st;c.y+=(R()-.5)*40*st;c.x=Math.max(78,Math.min(100,c.x));c.y=Math.max(70,Math.min(140,c.y));el(x,c.x,c.y,false,2.4)}
+TB.acc+=st*I*3.2;while(TB.acc>=1){TB.acc-=1;TB.pts.push({x:100,y:72+R()*66,v:60+vp*.45})}
+for(const p of TB.pts){p.x+=p.v*st;if(tri&&p.x>150&&p.x<156)p.x+=0}
+TB.pts=TB.pts.filter(p=>p.x<270);for(const p of TB.pts)el(x,p.x,p.y,false,2.4);
+if(vp<=0){txt(x,'plate is not positive: electrons are not pulled across',180,110,C.mute,'center')}
+// wires and battery labels
+txt(x,'+'+vp+' V',274,200,C.acc,'center');
+// output meter and scope
+txt(x,'Plate current '+I.toFixed(1)+' mA',20,216,C.ink);
+TB.hist.push(I);if(TB.hist.length>180)TB.hist.shift();
+txt(x,'plate current over time',20,232,C.mute);x.strokeStyle=C.line;x.lineWidth=1;x.strokeRect(20,238,320,56);const mx=Math.max(8,...TB.hist);
+line(x,TB.hist.map((v,i)=>[20+i*320/180,292-v/mx*50]),C.acc,1.8);
+if(wig){const a=tubeI(vp,vg+.5,tri),b=tubeI(vp,vg-.5,tri),gain=(a-b)*20;$('tubeo').textContent=`Grid wiggles by only ±0.5 V (1 V peak to peak).\nPlate current swings ${(a-b).toFixed(1)} mA peak to peak.\nThrough a 20 kΩ load that is ${gain.toFixed(0)} V peak to peak: gain ≈ ${Math.abs(tri?gain:0).toFixed(0)}×`}
+else $('tubeo').textContent=tri?'Make the grid more negative and the current falls. A small voltage on the grid controls a big current.':'A diode: current flows only when the plate is positive. Try a negative plate.'});
+
+// ---- decimal ring counter ----
+const RG={n:0,q:0,last:-9};
+tick('rpulse',()=>{});
+(()=>{const b=$('rpulse');if(b&&b.addEventListener){b.onclick=()=>{RG.q+=1};$('radd7').onclick=()=>{RG.q+=7};$('rrst').onclick=()=>{RG.n=0;RG.q=0}}})();
+sim('ring',222,(x,dt)=>{if(RG.q>0&&t-RG.last>.28){RG.q--;RG.n=(RG.n+1)%100;RG.last=t}
+const ones=RG.n%10,tens=Math.floor(RG.n/10);
+for(let r=0;r<2;r++){const d=r?ones:tens;txt(x,r?'ones ring':'tens ring',14,38+r*70,C.mute);
+for(let i=0;i<10;i++){const cx=60+i*27,cy=50+r*70,on=i===d;x.beginPath();x.arc(cx,cy,11,0,7);x.fillStyle=on?C.acc:C.card;if(on){x.shadowColor=C.acc;x.shadowBlur=14}x.fill();x.shadowBlur=0;x.strokeStyle=C.mute;x.lineWidth=1.2;x.stroke();txt(x,i,cx,cy+4,on?'#000':C.mute,'center')}}
+const flash=ones===0&&t-RG.last<.4&&RG.n>0;txt(x,flash?'carry!  ones ring wrapped 9 → 0 and nudged the tens ring':'each pulse moves the single lit stage one step along the ring',14,152,flash?C.acc:C.mute);
+x.font='700 40px system-ui';x.fillStyle=C.ink;x.textAlign='left';x.fillText(String(RG.n).padStart(2,'0'),14,205);txt(x,'stored number',90,201,C.mute);
+$('ringo').textContent=`One digit = 10 flip-flop stages in a ring (20 triode sections in ten twin-triode tubes). Only one stage is "on" at a time. ENIAC used one such ring per decimal digit.`});
+
+// ---- tube reliability ----
+(()=>{const f=()=>{const n=Math.pow(10,num('rtn2')),L=Math.pow(10,num('rtl2')),h=L/n;let s=h<1/60?`${(h*3600).toFixed(0)} seconds`:h<1?`${(h*60).toFixed(0)} minutes`:h<48?`${h.toFixed(1)} hours`:`${(h/24).toFixed(1)} days`;
+$('relo2').textContent=`${Math.round(n).toLocaleString('en-US')} tubes, each lasting about ${Math.round(L).toLocaleString('en-US')} hours on average.\nSomewhere in the machine, a tube fails about every ${s}.\nA lifetime of ${Math.round(L).toLocaleString('en-US')} h per tube sounds long, but a machine of ${Math.round(n).toLocaleString('en-US')} is only as good as ${s} between faults.`};['rtn2','rtl2'].forEach(i=>tick(i,f));f()})();
+
+// ---- voice on a wire: attenuation and repeaters ----
+sim('tel',250,(x,dt)=>{const km=num('tlen'),sp=num('trep'),on=sp>0,att=.2,tot=km*att;let amp=1,pos=0,pts=[],seg=[];const W=300,X0=30;
+const nrep=on?Math.floor(km/sp):0,A=d=>Math.pow(10,-att*d/20);
+txt(x,'🎤',8,70,C.ink);txt(x,'🔊',326,70,C.ink);
+// wire
+line(x,[[X0,60],[X0+W,60]],C.mute,2);
+// amplitude envelope drawn as waveform
+const nb=150;let noise=on?Math.min(.5,.03*Math.sqrt(nrep)):0;
+for(let i=0;i<=nb;i++){const d=i/nb*km;let a;if(on){const sinceRep=d-Math.floor(d/sp)*sp;a=A(sinceRep)}else a=A(d);const ph=i*.55-t*6,v=Math.sin(ph)*.6+Math.sin(ph*2.3+1)*.3;pts.push([X0+i/nb*W,60-v*a*34*1.0])}
+line(x,pts,C.acc,2);
+if(on)for(let r=1;r<=nrep;r++){const px=X0+(r*sp/km)*W;if(px>X0+W)break;x.fillStyle=C.e;x.beginPath();x.moveTo(px-6,70);x.lineTo(px-6,92);x.lineTo(px+8,81);x.fill()}
+const rec=on?A(km-nrep*sp):A(km),snr=on?rec/(.02+noise):rec/.02;
+txt(x,'0 km',X0,112,C.mute,'center');txt(x,km+' km',X0+W,112,C.mute,'center');
+if(on)txt(x,'▶ = repeater (tube amplifier) every '+sp+' km',X0,128,C.e);
+// level bar
+const lvl=Math.max(0,Math.min(1,on?1-noise*1.2:rec));box(x,30,160,300,16,C.line,.4);box(x,30,160,300*lvl,16,lvl>.5?C.e:lvl>.15?C.acc:C.h);txt(x,'how loud the far end hears it',30,154,C.mute);
+const quality=rec*100;
+txt(x,on?'level at the end: restored by amplifiers; noise added: '+(noise*100).toFixed(0)+'%':'level at the end: '+(rec>=.01?(rec*100).toFixed(rec<.1?2:0)+'%':'less than 0.01%'),30,200,C.ink);
+const verdict=on?(noise<.12?'Clear. The voice is rebuilt many times along the way.':noise<.3?'Audible, but with hiss.':'Too much hiss. Fewer, better amplifiers are needed.'):(rec>.3?'Fine. Short lines need no help.':rec>.02?'Faint. Hard to hear.':'Silent. The voice faded away.');
+txt(x,verdict,30,222,rec>.02||on?C.ink:C.h);
+txt(x,'(made-up round numbers: 0.2 dB lost per km)',30,242,C.mute);
+$('telo').textContent=`${km} km of wire loses ${tot.toFixed(0)} dB. ${on?nrep+' amplifier'+(nrep===1?'':'s')+' along the way.':'No amplifiers.'}`});
+
+// ---- phone call route across the USA ----
+const RT=[['San Francisco',50,150,'Your phone line meets the local exchange.'],['Salt Lake City',115,118,'A toll office passes the call on. Tube repeaters boost the voice.'],['Denver',172,142,'A regional centre picks the next trunk with space free.'],['Omaha',226,112,'Another repeater station; another boost.'],['Chicago',276,88,'A big switching centre. The call picks a trunk toward Michigan.'],['Michigan',326,70,'The local exchange rings the right house.']];
+const RC={on:false,t0:0,step:0};
+(()=>{const b=$('rcall');if(b&&b.addEventListener)b.onclick=()=>{RC.on=true;RC.t0=t}})();
+sim('route',215,(x,dt)=>{x.strokeStyle=C.line;x.lineWidth=1;x.setLineDash([3,4]);x.beginPath();x.moveTo(8,100);x.quadraticCurveTo(100,40,200,50);x.quadraticCurveTo(300,40,352,30);x.stroke();x.setLineDash([]);
+for(let i=0;i<RT.length-1;i++){line(x,[[RT[i][1],RT[i][2]],[RT[i+1][1],RT[i+1][2]]],C.mute,2);const mx=(RT[i][1]+RT[i+1][1])/2,my=(RT[i][2]+RT[i+1][2])/2;x.fillStyle=C.e;x.beginPath();x.moveTo(mx-4,my-5);x.lineTo(mx-4,my+5);x.lineTo(mx+5,my);x.fill()}
+const P=(t-RC.t0)*.5,seg=RC.on?Math.min(RT.length-1,P):-1;
+RT.forEach((n,i)=>{const lit=RC.on&&seg>=i-.01;x.beginPath();x.arc(n[1],n[2],7,0,7);x.fillStyle=lit?C.acc:C.card;if(lit){x.shadowColor=C.acc;x.shadowBlur=12}x.fill();x.shadowBlur=0;x.strokeStyle=C.mute;x.stroke();txt(x,n[0],n[1],n[2]+(i%2?-12:20),C.ink,'center')});
+if(RC.on&&seg<RT.length-1){const i=Math.floor(seg),f=seg-i,a=RT[i],b=RT[i+1];el(x,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,false,4.5)}
+if(RC.on&&seg>=RT.length-1)RC.on=seg<RT.length-1&&RC.on;
+const k=RC.on?Math.min(RT.length-1,Math.floor(seg+.01)):-1;
+$('routeo').textContent=k>=0?`${RT[k][0]}: ${RT[k][3]}`:'Press "Make the call" and follow the voice. Dashes show the real distance: roughly 3,400 miles as the crow flies, more by cable.';
+if(!RC.on&&RC.t0&&P>=RT.length-1)$('routeo').textContent='Michigan: the phone rings. Every hop was a real wire (or a radio link) that someone had built.'});
+
+// ---- how many wires? ----
+(()=>{const f=()=>{const n=Math.round(Math.pow(10,num('hmn'))),d=n*(n-1)/2;$('hmo').textContent=`${n.toLocaleString('en-US')} homes.\nWire every pair directly: ${d.toLocaleString('en-US')} lines.\nWire each home to one exchange: ${n.toLocaleString('en-US')} lines (plus the switch).`};tick('hmn',f);f()})();
+
+// ---- radio wave and antenna size ----
+sim('wave',200,(x,dt)=>{const lg=num('wf'),f=Math.pow(10,lg),lam=3e8/f,fmt=v=>v>=1000?(v/1000).toFixed(v>=1e4?0:1)+' km':v>=1?v.toFixed(v>=100?0:1)+' m':v>=.01?(v*100).toFixed(v>=.1?0:1)+' cm':(v*1000).toFixed(1)+' mm';
+const ff=f>=1e9?(f/1e9).toFixed(f>=1e10?0:2)+' GHz':f>=1e6?(f/1e6).toFixed(f>=1e8?0:1)+' MHz':(f/1e3).toFixed(0)+' kHz';
+const ph=-t*3;const pts=[];for(let i=0;i<=200;i++){const X=20+i*320/200;pts.push([X,60+Math.sin(i/200*Math.PI*2*4+ph)*34])}line(x,pts,C.acc,2.2);
+x.strokeStyle=C.mute;x.lineWidth=1;const w4=320/4;x.beginPath();x.moveTo(20,98);x.lineTo(20,106);x.moveTo(20+w4,98);x.lineTo(20+w4,106);x.moveTo(20,102);x.lineTo(20+w4,102);x.stroke();txt(x,'one wavelength = '+fmt(lam),20,120,C.ink,'left');
+txt(x,ff,180,18,C.ink,'center');
+const L=Math.log10(lam/4),pct=(L+3)/(5.2);box(x,20,148,320,10,C.line,.5);box(x,20,148,320*Math.max(.02,Math.min(1,pct)),10,C.e);
+const ant=lam/4;txt(x,'a simple antenna is about a quarter wavelength: '+fmt(ant),20,176,C.ink);
+const nm=f<2e6?'AM radio':f<2e8?'FM radio and TV':f<3e9?'mobile phones (GSM, 4G), Wi-Fi 2.4 GHz':f<1e10?'5G mid-band, Wi-Fi 5 GHz':'5G millimetre waves, satellite links';
+txt(x,'like: '+nm,20,194,C.mute);
+$('waveo').textContent=`f = ${ff}   λ = c / f = ${fmt(lam)}   c = 300,000 km/s`});
+
+// ---- modulation ----
+let MOD='am';setBtns('[data-mo]',b=>b.dataset.mo,b=>{MOD=b.dataset.mo});
+sim('mod',270,(x,dt)=>{const W=320,X0=20,N=240,msg=u=>.55*Math.sin(u*Math.PI*2*1.5+.6)+.3*Math.sin(u*Math.PI*2*3.5),bits=[1,0,1,1,0,0,1,0];
+const rows=[['the message (your voice)',50],['the carrier (a fast radio wave)',130],['what the antenna sends',212]];rows.forEach(r=>txt(x,r[0],X0,r[1]-34,C.mute));
+const m=[],c=[],o=[];
+for(let i=0;i<=N;i++){const u=i/N,X=X0+u*W;let ms=msg(u);if(MOD==='dig')ms=bits[Math.min(7,Math.floor(u*8))]?.7:-.7;
+const cp=u*60+ -t*0;const car=Math.sin(cp*Math.PI*2/ 1);let out;
+if(MOD==='am')out=(1+ms)*.6*Math.sin(u*Math.PI*2*30-t*8);
+else if(MOD==='fm')out=.8*Math.sin(u*Math.PI*2*30+ms*9*u*0-t*8+9*(function(){let s=0;for(let j=0;j<i;j++)s+=msg(j/N);return s/N*.8})());
+else out=.8*Math.sin(u*Math.PI*2*30-t*8+(ms>0?0:Math.PI));
+m.push([X,50-ms*28*(MOD==='dig'?.9:1)]);c.push([X,130-Math.sin(u*Math.PI*2*30-t*8)*24]);o.push([X,212-out*28])}
+line(x,m,C.e,2);line(x,c,C.mute,1.5);line(x,o,C.acc,2);
+const d={am:'AM: the message sets how tall the carrier waves are.',fm:'FM: the message sets how squeezed the carrier waves are.',dig:'Digital: bits 1 0 1 1 0 0 1 0 flip the carrier\'s phase. Phones and Wi-Fi send mostly this.'};
+$('modo').textContent=d[MOD]});
+
+// ---- cellular network ----
+const HX={ph:{a:0},cur:-1,ho:0,tw:[]};
+(()=>{const s=60;for(let r=-2;r<=2;r++)for(let q=-3;q<=3;q++){if(Math.abs(q+r)>3)continue;HX.tw.push({x:180+s*.62*Math.sqrt(3)*(q+r/2),y:140+s*.62*1.5*r,g:((q-r)%3+3)%3,q,r})}})();
+sim('hexnet',290,(x,dt)=>{const sp=num('hxs'),col=$('hxcol').checked,S=60*.62,cols=['#e85d75','#4fb3d9','#f0b429'];HX.ph.a+=dt*sp*.1;const a=HX.ph.a;
+const px=180+135*Math.sin(a*.9),py=140+70*Math.sin(a*1.7+1);
+let best=0,bd=1e9;HX.tw.forEach((tw,i)=>{const d=Math.hypot(tw.x-px,tw.y-py);if(d<bd){bd=d;best=i}});
+if(best!==HX.cur){if(HX.cur>=0)HX.ho++;HX.cur=best;HX.flash=t}
+HX.tw.forEach((tw,i)=>{x.beginPath();for(let k=0;k<6;k++){const an=Math.PI/180*(60*k+30),X=tw.x+S*Math.cos(an)/ .866*.866*1.0*(1/1)*1.0,Y=tw.y+S*Math.sin(an)*1.0;k?x.lineTo(X,Y):x.moveTo(X,Y)}x.closePath();x.fillStyle=col?cols[tw.g]:C.card;x.globalAlpha=col?.28:1;x.fill();x.globalAlpha=1;x.strokeStyle=i===HX.cur?C.acc:C.line;x.lineWidth=i===HX.cur?2.5:1;x.stroke();
+x.fillStyle=C.ink;x.fillRect(tw.x-1.5,tw.y-6,3,10);x.fillRect(tw.x-4,tw.y-8,8,2)});
+const T=HX.tw[HX.cur];line(x,[[px,py],[T.x,T.y]],C.acc,2);for(let r=1;r<=3;r++){x.beginPath();x.arc(px,py,((t*14+r*8)%24),0,7);x.strokeStyle=C.acc;x.globalAlpha=1-((t*14+r*8)%24)/24;x.stroke();x.globalAlpha=1}
+x.beginPath();x.arc(px,py,6,0,7);x.fillStyle=C.ink;x.fill();txt(x,'📱',px-6,py-8);
+if(t-HX.flash<.8&&HX.ho>0)txt(x,'handoff! the call moved to the next tower',180,20,C.acc,'center');
+txt(x,col?'same colour = same frequencies, reused far apart':'each hexagon is one tower\'s cell',180,284,C.mute,'center');
+$('hxo').textContent=`Connected to tower ${HX.cur+1}.  Handoffs so far: ${HX.ho}.  Your call never drops, because the next tower takes over before the old one fades.`});
+
+// ---- latency calculator ----
+(()=>{const f=()=>{const d=num('ldist'),m=$('lroute').value;let km,sp,ex,lbl;
+if(m==='fib'){km=d*1.5;sp=2e5;ex=0;lbl='undersea and land fibre (light moves at about 2/3 of c in glass)'}
+else if(m==='geo'){km=2*35786*1.04;sp=3e5;ex=0;lbl='one hop via a geostationary satellite 35,786 km up'}
+else{km=d*1.1+2*550;sp=3e5;ex=0;lbl='a low-orbit satellite network (about 550 km up), laser links between satellites'}
+const one=km/sp*1000+ex+10,rt=2*one;$('lato').textContent=`Route: ${lbl}.\nPath length ≈ ${Math.round(km).toLocaleString('en-US')} km, one-way delay ≈ ${one.toFixed(0)} ms (includes about 10 ms for equipment).\nRound trip (you speak, they hear, they answer, you hear) ≈ ${rt.toFixed(0)} ms.\n${one<150?'Under 150 ms one way: feels like a normal conversation.':'Over 150 ms one way: people start talking over each other.'}`};['ldist','lroute'].forEach(i=>tick(i,f));f();$('lroute').addEventListener&&$('lroute').addEventListener('change',f)})();
+
+// ---- time-sharing ----
+const TS={jobs:[],t:0,done:0,wait:0,cur:0,q:0};
+function tsInit(){TS.jobs=[3,7,4,2].map((n,i)=>({n,rem:n,fin:null}));TS.t=0;TS.cur=0;TS.q=0;TS.wait=0}
+tsInit();
+sim('ts',240,(x,dt)=>{const sh=$('tsmode').value==='share',qn=num('tsq')/10,sp=2.2,st=Math.min(dt,.05)*sp;
+const alld=TS.jobs.every(j=>j.fin!==null);if(alld){TS.wait+=dt;if(TS.wait>3)tsInit()}else{TS.t+=st;
+if(sh){let guard=0;while(TS.jobs[TS.cur].rem<=0&&guard++<5)TS.cur=(TS.cur+1)%4;const j=TS.jobs[TS.cur];if(j.rem>0){const use=Math.min(st,j.rem);j.rem-=use;TS.q+=use;if(j.rem<=1e-6){j.rem=0;j.fin=TS.t;TS.q=0;TS.cur=(TS.cur+1)%4}else if(TS.q>=qn){TS.q=0;TS.cur=(TS.cur+1)%4}}}
+else{const j=TS.jobs.find(j=>j.rem>0);if(j){j.rem-=st;if(j.rem<=0){j.rem=0;j.fin=TS.t}}}}
+const active=sh?TS.cur:TS.jobs.findIndex(j=>j.rem>0);
+TS.jobs.forEach((j,i)=>{const y=34+i*38,on=i===active&&!alld;txt(x,['Ann','Ben','Chi','Dee'][i]+' ('+j.n+' s job)',10,y-8,C.ink);box(x,10,y,230,14,C.line,.5);box(x,10,y,230*(1-j.rem/j.n),14,j.fin!==null?C.e:C.acc);
+x.beginPath();x.arc(262,y+7,9,0,7);x.fillStyle=on?C.acc:C.card;if(on){x.shadowColor=C.acc;x.shadowBlur=12}x.fill();x.shadowBlur=0;x.strokeStyle=C.mute;x.stroke();txt(x,j.fin!==null?'done '+j.fin.toFixed(0)+'s':on?'running':'waiting',282,y+11,j.fin!==null?C.e:C.mute)});
+txt(x,'🖥 the one big computer is serving: '+(alld?'nobody (all finished)':['Ann','Ben','Chi','Dee'][active]),10,206,C.ink);
+const fin=TS.jobs.filter(j=>j.fin!==null).map(j=>j.fin);txt(x,'clock '+TS.t.toFixed(1)+' s'+(fin.length===4?'   average finish '+(fin.reduce((a,b)=>a+b,0)/4).toFixed(1)+' s':''),10,226,C.mute);
+$('tso').textContent=sh?'Time-sharing: the computer hops between users so quickly that each feels they have it alone. The short job (Dee) finishes early instead of waiting behind everyone.':'Batch: one job at a time. Dee needs only 2 seconds but waits for Ann, Ben and Chi.'});
+(()=>{const s=$('tsmode');s.addEventListener&&s.addEventListener('change',tsInit);tick('tsq',()=>{})})();
+
+// ---- packet switching ----
+const PK={n:[[20,130],[100,55],[100,130],[100,205],[190,55],[190,130],[190,205],[270,70],[270,190],[340,130]],e:[[0,1],[0,2],[0,3],[1,4],[1,5],[2,4],[2,5],[3,5],[3,6],[4,7],[5,7],[5,8],[6,8],[7,9],[8,9]],p:[],arr:[],sent:0,t0:0,on:false};
+(()=>{const b=$('pksend');if(b&&b.addEventListener)b.onclick=()=>{PK.p=[];PK.arr=[];PK.sent=0;PK.t0=t;PK.on=true}})();
+sim('pkt',250,(x,dt)=>{const cut=$('pkfail').checked,msg='LOGIN',st=Math.min(dt,.05);
+const dead=e=>cut&&e[0]===5&&e[1]===8;
+PK.e.forEach(e=>{line(x,[PK.n[e[0]],PK.n[e[1]]],dead(e)?C.h:C.line,dead(e)?2:1.5);if(dead(e)){const a=PK.n[5],b=PK.n[8];txt(x,'✕ cut',(a[0]+b[0])/2+4,(a[1]+b[1])/2,C.h)}});
+PK.n.forEach((n,i)=>{x.beginPath();x.arc(n[0],n[1],i===0||i===9?11:7,0,7);x.fillStyle=i===0?C.e:i===9?C.acc:C.card;x.fill();x.strokeStyle=C.mute;x.lineWidth=1.2;x.stroke()});
+txt(x,'you',20,160,C.ink,'center');txt(x,'friend',340,160,C.ink,'center');
+if(PK.on&&PK.sent<5&&t-PK.t0>PK.sent*.45){PK.p.push({i:PK.sent,at:0,to:null,f:0,sp:.55+R()*.7});PK.sent++}
+for(const p of PK.p){if(p.done)continue;if(p.to===null){const opts=PK.e.filter(e=>!dead(e)&&e[0]===p.at);const e=opts[Math.floor(R()*opts.length)];p.to=e[1];p.f=0}p.f+=st*p.sp*1.5;const a=PK.n[p.at],b=PK.n[p.to],u=Math.min(1,p.f);
+const X=a[0]+(b[0]-a[0])*u,Y=a[1]+(b[1]-a[1])*u;x.fillStyle=['#e85d75','#4fb3d9','#f0b429','#5ccf8d','#b78cf0'][p.i];x.fillRect(X-9,Y-8,18,16);txt(x,msg[p.i],X,Y+4,'#000','center');
+if(u>=1){p.at=p.to;p.to=null;if(p.at===9){p.done=true;PK.arr.push(p.i)}}}
+const got=PK.arr.map(i=>msg[i]).join(' '),sorted=[...PK.arr].sort().map(i=>msg[i]).join('');
+$('pko').textContent=PK.arr.length?`Arrived in this order: ${got}\nPut back in order by their numbers: ${PK.arr.length===5?sorted:sorted+'…'}`:'Press "Send LOGIN" to cut the message into five packets and watch each pick its own way.'});
+
+// ---- TCP handshake and retransmit ----
+const TC={steps:[['SYN',0,'let us talk'],['SYN-ACK',1,'ok, let us'],['ACK',0,'connected'],['DATA 1',0,''],['ACK 1',1,''],['DATA 2',0,''],['ACK 2',1,''],['DATA 3',0,''],['ACK 3',1,'']],i:0,msg:null,rtx:0,end:0,logs:[]};
+sim('tcp',270,(x,dt)=>{const loss=num('tcl')/100,L=40,Rr=320,Y0=48,dy=22;
+txt(x,'your phone',L,16,C.ink,'center');txt(x,'server',Rr,16,C.ink,'center');line(x,[[L,24],[L,262]],C.mute,2);line(x,[[Rr,24],[Rr,262]],C.mute,2);
+if(TC.i>=TC.steps.length){if(t-TC.end>2.5){TC.i=0;TC.msg=null;TC.rtx=0}}
+else{if(!TC.msg){const s=TC.steps[TC.i];TC.msg={t0:t,lost:R()<loss,i:TC.i}}const m=TC.msg,u=(t-m.t0)/.9;
+if(u>=1&&!m.lost){TC.i++;TC.msg=null;if(TC.i>=TC.steps.length)TC.end=t}
+else if(m.lost&&t-m.t0>1.9){TC.rtx++;TC.msg=null}}
+for(let i=0;i<Math.min(TC.i+1,TC.steps.length);i++){const s=TC.steps[i],y=Y0+i*dy,a=s[1]?Rr:L,b=s[1]?L:Rr,cur=TC.msg&&TC.msg.i===i&&i===TC.i;
+let p=1,lostNow=false;if(cur){p=Math.min(1,(t-TC.msg.t0)/.9);if(TC.msg.lost){p=Math.min(.55,p);lostNow=true}}else if(i>TC.i)p=0;
+if(i<TC.i||cur){const X=a+(b-a)*p,Y=y+14*p;line(x,[[a,y],[X,Y]],cur&&lostNow?C.h:s[0].startsWith('DATA')?C.acc:C.e,2);if(cur&&lostNow&&p>=.55)txt(x,'✕ lost',X,Y-4,C.h,'center');txt(x,s[0],(a+b)/2,y-2,C.ink,'center')}}
+if(TC.msg&&TC.msg.lost&&t-TC.msg.t0>.9)txt(x,'no ACK came back… waiting, then sending again',180,258,C.h,'center');
+const hs=TC.i<3?'Handshake: agree to talk before any data moves.':TC.i<9?'Sending data in numbered pieces. Each piece must be acknowledged.':'All data delivered and confirmed.';
+$('tcpo').textContent=`${hs}\nPackets re-sent so far this run: ${TC.rtx}.  Loss on the link: ${(loss*100).toFixed(0)}%.`});
+
+// ---- protocol layers stepper ----
+(()=>{const f=()=>{const n=num('lys'),box=(l,c,inner)=>`<div style="border:2px solid ${c};border-radius:8px;padding:6px 8px;margin:4px 0;background:color-mix(in srgb,${c} 12%,transparent)"><small style="color:${c};font-weight:700">${l}</small>${inner}</div>`;
+let s='<div style="font-size:.9rem">"hello, friend!"</div>';if(n>=1)s=box('Application: your message',"var(--e)",'<div>"hello, friend!"</div>');
+if(n>=2)s=box('Transport (TCP): which program, which piece, in order','var(--acc)','<div><code>port 443 · piece #17 · checksum</code></div>'+s);
+if(n>=3)s=box('Internet (IP): from where to where','var(--h)','<div><code>from 41.58.x.x → to 142.250.x.x</code></div>'+s);
+if(n>=4)s=box('Link (Wi-Fi, 4G, fibre): the next hop only','var(--mute)','<div><code>to the router in the next room</code></div>'+s);
+$('lyo').innerHTML=n===0?'Slide to wrap your message in envelopes, one per layer.':s};tick('lys',f);f()})();

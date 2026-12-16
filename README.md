@@ -3,8 +3,9 @@
 An interactive, beginner-friendly course that follows one story: from the electron to the transistor, the microchip, the computer, AI chips and the data center.
 
 - Open `index.html` (or the GitHub Pages link).
-- Chapter 1, `transistors/`: lessons 0 to 13.
+- Chapter 1, `transistors/`: lessons 0 to 14 (lesson 4 is the vacuum-tube lesson).
 - Chapter 2, `microchip/`: lessons M1 to M8.
+- Chapter 3, `communication/`: the telephone, mobile phones and the internet.
 - `assets/style.css` and `assets/app.js` are shared by every page.
 - Easy mode hides the equations. "Show full math" reveals them.
 
