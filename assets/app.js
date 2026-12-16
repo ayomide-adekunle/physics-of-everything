@@ -826,3 +826,108 @@ $('swo').textContent=g>0?'The star pulls on everything, like a real planet. Fly 
 const f=()=>{const k=$('gera').value,e=E[k];if(!e)return;const px=e[1]*e[2],by=px*e[3]/8,ps=px*e[4];
 $('gcmo').textContent=`${e[0]}\n${e[1]?`Screen: ${e[1]} × ${e[2]} = ${px.toLocaleString('en-US')} dots, ${e[4]} frames a second.\nA stored picture would need about ${by>=1e6?(by/1e6).toFixed(1)+' million':Math.round(by).toLocaleString('en-US')} bytes (${e[3]} bits per dot).\nDots to deliver each second: ${ps>=1e6?(ps/1e6).toFixed(0)+' million':ps.toLocaleString('en-US')}.`:'No stored screen at all. No dots are remembered: logic circuits decide the colour of each dot as the TV beam passes.'}\n${e[5]}`};
 const s=$('gera');if(s&&s.addEventListener){s.addEventListener('change',f)}f()})();
+// ===== round 7: personal computer labs =====
+// ---- mouse: two wheels, relative motion ----
+const MS={x:90,y:100,px:null,py:null,cx:80,cy:60,wx:0,wy:0,tx:0,ty:0};
+(()=>{const c=$('mouse');if(!c||!c.addEventListener)return;c.style.touchAction='none';
+const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*360,(e.clientY-r.top)/r.height*292]};
+const mv=e=>{const[x,y]=pos(e),lift=$('mlift').checked;if(x<170&&x>10&&y>30&&y<280){if(MS.px!==null&&!lift){const dx=x-MS.px,dy=y-MS.py;MS.tx+=dx;MS.ty+=dy;MS.wx+=dx/6;MS.wy+=dy/6;MS.cx=Math.max(4,Math.min(156,MS.cx+dx*.5));MS.cy=Math.max(4,Math.min(116,MS.cy+dy*.5))}MS.x=x;MS.y=y;MS.px=x;MS.py=y}else{MS.px=null}};
+c.addEventListener('pointermove',mv);c.addEventListener('pointerdown',mv);c.addEventListener('pointerleave',()=>{MS.px=null});
+const r=$('mrst');if(r&&r.addEventListener)r.onclick=()=>{MS.cx=80;MS.cy=60;MS.wx=MS.wy=MS.tx=MS.ty=0}})();
+sim('mouse',292,(x,dt)=>{
+txt(x,'THE TABLE (move here)',90,20,C.mute);x.strokeStyle=C.line;x.fillStyle=C.card;x.fillRect(10,30,160,250);x.strokeRect(10,30,160,250);
+// mouse body
+const mx=MS.x,my=MS.y;x.save();x.translate(mx,my);x.fillStyle=C.e;x.globalAlpha=.85;x.fillRect(-12,-16,24,32);x.globalAlpha=1;x.strokeStyle=C.ink;x.strokeRect(-12,-16,24,32);x.fillStyle=C.card;x.fillRect(-9,-13,18,6);x.restore();
+// wheels below
+x.strokeStyle=C.ink;x.fillStyle=C.card;
+const wheel=(cx,cy,ang,lab)=>{x.beginPath();x.arc(cx,cy,22,0,7);x.fill();x.stroke();for(let i=0;i<8;i++){const a=ang+i*Math.PI/4;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*22,cy+Math.sin(a)*22);x.stroke()}txt(x,lab,cx,cy+38,C.mute)};
+wheel(218,60,MS.wx,'wheel A');wheel(218,130,MS.wy,'wheel B');
+txt(x,'clicks: '+Math.round(MS.tx/6),300,64,C.acc);txt(x,'clicks: '+Math.round(MS.ty/6),300,134,C.acc);
+txt(x,'(left-right)',300,78,C.mute);txt(x,'(up-down)',300,148,C.mute);
+// screen
+x.fillStyle='#000';x.fillRect(190,194,160,80);x.strokeStyle=C.line;x.strokeRect(190,194,160,80);
+const sx=190+MS.cx,sy=194+MS.cy*80/120;x.fillStyle='#fff';x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+8,sy+6);x.lineTo(sx+3,sy+7);x.lineTo(sx,sy+12);x.closePath();x.fill();
+txt(x,'the screen cursor',270,288,C.mute);
+$('mouo').textContent=`Sideways travel: ${(MS.tx|0)} units, so wheel A turned ${(MS.tx/6).toFixed(0)} clicks.  Up/down travel: ${(MS.ty|0)} units, wheel B turned ${(MS.ty/6).toFixed(0)} clicks.\nThe computer never learns where the mouse is on the table. It only counts clicks and moves the cursor by that many steps. Tick "lift" to pick it up, slide it back, and put it down: the cursor stays put.`});
+
+// ---- Altair 8800 with a real (small) 8080 core ----
+const AL={m:new Uint8Array(256),A:0,B:0,C:0,D:0,E:0,H:0,L:0,PC:0,SP:0,Z:0,S:0,CY:0,halt:0,run:0,sw:new Array(16).fill(0),addr:0,bus:[],out:'',cyc:0,tm:null};
+const ALP={
+add:{n:'Add 2 + 3, keep the answer in memory',b:[0x3E,2,0x06,3,0x80,0x32,0x80,0,0x76]},
+cnt:{n:'Count down from 5 (a loop)',b:[0x3E,5,0x3D,0xC2,2,0,0x76]},
+mul:{n:'Multiply 4 × 3 by repeated adding',b:[0x3E,0,0x06,3,0x0E,4,0x81,0x05,0xC2,6,0,0x32,0x80,0,0x76]}};
+const RN='BCDEHLMA',h2=(v,n)=>v.toString(16).toUpperCase().padStart(n,'0');
+function alRd(a,why){a&=0xFFFF;const v=a<256?AL.m[a]:0xFF;AL.bus.push(['READ ',a,v,why]);AL.cyc++;return v}
+function alWr(a,v,why){a&=0xFFFF;if(a<256)AL.m[a]=v&255;AL.bus.push(['WRITE',a,v&255,why+(a<256?'':' (no memory here)')]);AL.cyc++}
+function alRegGet(r){if(r===6)return alRd((AL.H<<8)|AL.L,'data from HL');return AL[RN[r]]}
+function alRegSet(r,v){v&=255;if(r===6)alWr((AL.H<<8)|AL.L,v,'store to HL');else AL[RN[r]]=v}
+function alFlags(v){AL.Z=(v&255)===0?1:0;AL.S=(v&128)?1:0}
+function alStep(){if(AL.halt)return false;AL.bus=[];const op=alRd(AL.PC,'FETCH opcode');AL.PC=(AL.PC+1)&0xFFFF;
+const d8=()=>{const v=alRd(AL.PC,'operand byte');AL.PC=(AL.PC+1)&0xFFFF;return v};
+const d16=()=>{const lo=d8(),hi=d8();return lo|(hi<<8)};
+if(op===0x00){}
+else if(op===0x76){AL.halt=1;AL.run=0}
+else if((op&0xC0)===0x40){alRegSet((op>>3)&7,alRegGet(op&7))}
+else if((op&0xC7)===0x06){alRegSet((op>>3)&7,d8())}
+else if((op&0xC7)===0x04){const r=(op>>3)&7,v=(alRegGet(r)+1)&255;alRegSet(r,v);alFlags(v)}
+else if((op&0xC7)===0x05){const r=(op>>3)&7,v=(alRegGet(r)-1)&255;alRegSet(r,v);alFlags(v)}
+else if((op&0xF8)===0x80){const s=AL.A+alRegGet(op&7);AL.CY=s>255?1:0;AL.A=s&255;alFlags(AL.A)}
+else if((op&0xF8)===0x90){const s=AL.A-alRegGet(op&7);AL.CY=s<0?1:0;AL.A=s&255;alFlags(AL.A)}
+else if(op===0xC6){const s=AL.A+d8();AL.CY=s>255?1:0;AL.A=s&255;alFlags(AL.A)}
+else if(op===0x21){const v=d16();AL.H=v>>8;AL.L=v&255}
+else if(op===0x23){const v=(((AL.H<<8)|AL.L)+1)&0xFFFF;AL.H=v>>8;AL.L=v&255}
+else if(op===0x32){const a=d16();alWr(a,AL.A,'STA: store A')}
+else if(op===0x3A){const a=d16();AL.A=alRd(a,'LDA: load A')}
+else if(op===0xC3){AL.PC=d16()}
+else if(op===0xC2){const a=d16();if(!AL.Z)AL.PC=a}
+else if(op===0xCA){const a=d16();if(AL.Z)AL.PC=a}
+else if(op===0xD3){const p=d8();AL.out+=String.fromCharCode(AL.A>=32&&AL.A<127?AL.A:63)+'';AL.bus.push(['OUT  ',p,AL.A,'to port'])}
+else{AL.halt=1;AL.run=0;AL.bus.push(['STOP ',AL.PC-1,op,'opcode this lab does not know'])}
+return true}
+function alDis(a){const op=a<256?AL.m[a]:255,b1=a+1<256?AL.m[a+1]:255,b2=a+2<256?AL.m[a+2]:255,w=(b2<<8)|b1,R=RN;
+if(op===0)return['NOP',1];if(op===0x76)return['HLT',1];
+if((op&0xC0)===0x40)return[`MOV ${R[(op>>3)&7]},${R[op&7]}`,1];
+if((op&0xC7)===6)return[`MVI ${R[(op>>3)&7]},${h2(b1,2)}H`,2];
+if((op&0xC7)===4)return[`INR ${R[(op>>3)&7]}`,1];if((op&0xC7)===5)return[`DCR ${R[(op>>3)&7]}`,1];
+if((op&0xF8)===0x80)return[`ADD ${R[op&7]}`,1];if((op&0xF8)===0x90)return[`SUB ${R[op&7]}`,1];
+if(op===0xC6)return[`ADI ${h2(b1,2)}H`,2];if(op===0x21)return[`LXI H,${h2(w,4)}H`,3];if(op===0x23)return['INX H',1];
+if(op===0x32)return[`STA ${h2(w,4)}H`,3];if(op===0x3A)return[`LDA ${h2(w,4)}H`,3];
+if(op===0xC3)return[`JMP ${h2(w,4)}H`,3];if(op===0xC2)return[`JNZ ${h2(w,4)}H`,3];if(op===0xCA)return[`JZ ${h2(w,4)}H`,3];
+if(op===0xD3)return[`OUT ${h2(b1,2)}H`,2];return['DB '+h2(op,2)+'H  (not known here)',1]}
+function alSwVal(lo,n){let v=0;for(let i=0;i<n;i++)v|=AL.sw[lo+i]<<i;return v}
+function alDraw(){const g=id=>document.getElementById(id);if(!g('alo'))return;
+const led=(v,n)=>{let s='';for(let i=n-1;i>=0;i--)s+=`<i class="led${(v>>i)&1?' on':''}"></i>${i%4===0&&i?'<b></b>':''}`;return s};
+g('alad').innerHTML=led(AL.addr,16);g('aldt').innerHTML=led(AL.addr<256?AL.m[AL.addr]:255,8);
+g('alst').innerHTML=`<span class="${AL.halt?'on':''}">HALT</span> <span class="${AL.run?'on':''}">RUN</span>`;
+const sw=(lo,n)=>{let s='';for(let i=n-1;i>=0;i--)s+=`<button class="swb${AL.sw[lo+i]?' up':''}" data-i="${lo+i}" aria-label="switch ${lo+i}">${AL.sw[lo+i]?'▲':'▼'}</button>${i%4===0&&i?'<b></b>':''}`;return s};
+g('alsw').innerHTML=sw(0,16);
+g('alsv').textContent=`Switches read as address ${h2(alSwVal(0,16),4)}H (${alSwVal(0,16)}), low 8 as data ${h2(alSwVal(0,8),2)}H (${alSwVal(0,8)})`;
+g('alr').textContent=`A=${h2(AL.A,2)}  B=${h2(AL.B,2)}  C=${h2(AL.C,2)}  H=${h2(AL.H,2)}  L=${h2(AL.L,2)}   PC=${h2(AL.PC,4)}   flags: Zero=${AL.Z} Sign=${AL.S} Carry=${AL.CY}`;
+let ls='',a=0;let last=0;for(let q=0;q<256;q++)if(AL.m[q])last=q;for(let n=0;n<24&&a<=Math.min(63,last+3);n++){const[t,l]=alDis(a);let by='';for(let k=0;k<l;k++)by+=h2(AL.m[a+k]||0,2)+' ';ls+=(a===AL.PC?'▶ ':'  ')+h2(a,4)+'  '+by.padEnd(9)+t+'\n';a+=l;if(a>=64)break}
+g('allist').textContent=ls;
+let bt='';for(const b of AL.bus)bt+=`${b[0]} addr ${h2(b[1],4)}  data ${h2(b[2],2)}  ${b[3]}\n`;g('albus').textContent=bt||'(no bus activity yet. Press SINGLE STEP.)';
+g('alout').textContent=AL.out?'Terminal output: '+AL.out:'';
+g('alm').textContent=`Memory 0080H = ${h2(AL.m[0x80],2)}H (${AL.m[0x80]})`}
+function alLoad(k){AL.m.fill(0);ALP[k].b.forEach((v,i)=>AL.m[i]=v);alReset()}
+function alReset(){AL.PC=0;AL.addr=0;AL.halt=0;AL.run=0;AL.A=AL.B=AL.C=AL.D=AL.E=AL.H=AL.L=0;AL.Z=AL.S=AL.CY=0;AL.bus=[];AL.out='';alDraw()}
+(()=>{const root=document.getElementById('alo');if(!root||!root.parentNode)return;
+const g=id=>document.getElementById(id);
+const act=k=>{if(k==='ex'){AL.addr=alSwVal(0,16);AL.PC=AL.addr}else if(k==='exn'){AL.addr=(AL.addr+1)&0xFFFF;AL.PC=AL.addr}else if(k==='dp'){if(AL.addr<256)AL.m[AL.addr]=alSwVal(0,8)}else if(k==='dpn'){AL.addr=(AL.addr+1)&0xFFFF;AL.PC=AL.addr;if(AL.addr<256)AL.m[AL.addr]=alSwVal(0,8)}
+else if(k==='rst'){alReset();return}else if(k==='run'){AL.halt=0;AL.run=1}else if(k==='stop'){AL.run=0}else if(k==='ss'){AL.run=0;AL.halt=0;alStep();AL.addr=AL.PC}
+alDraw()};
+document.getElementById('alsw').addEventListener('click',e=>{const b=e.target.closest('.swb');if(!b)return;const i=+b.dataset.i;AL.sw[i]^=1;alDraw()});
+document.querySelectorAll('[data-al]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.al)));
+document.querySelectorAll('[data-alp]').forEach(b=>b.addEventListener('click',()=>alLoad(b.dataset.alp)));
+const cl=g('alclr');if(cl)cl.onclick=()=>{AL.m.fill(0);alReset()};
+setInterval(()=>{if(AL.run&&!AL.halt){const sp=Math.max(1,+g('alsp').value),n=Math.max(1,Math.round(sp/10));for(let i=0;i<n&&AL.run&&!AL.halt;i++)alStep();AL.addr=AL.PC;alDraw()}},100);
+alLoad('add')})();
+
+// ---- Apple I address decoder ----
+(()=>{const s=document.getElementById('adx');if(!s||!s.addEventListener)return;const o=document.getElementById('ado'),hx=document.getElementById('adh');
+const f=()=>{const a=+s.value,b=a.toString(2).padStart(16,'0'),g4=b.replace(/(.{4})/g,'$1 ').trim(),H=a.toString(16).toUpperCase().padStart(4,'0');let who,why;
+if(a<0x1000){who='RAM chips (4 KB of dynamic RAM)';why='The top four address lines (A15–A12) are all 0. A decoder chip sees that and switches the RAM on.'}
+else if(a>=0xD010&&a<=0xD013){const k=['keyboard data (a key you pressed arrives here)','keyboard control (is a key waiting?)','display data (write a character here to show it)','display control'][a-0xD010];who='PIA chip (the input/output chip): '+k;why='A15–A4 = 1101 0000 0001. That pattern selects the PIA, and the last two address bits pick one of its four registers.'}
+else if(a>=0xFF00){who='ROM chip: the 256-byte Woz Monitor program';why='A15–A8 are all 1. So the top 256 bytes belong to the ROM. The processor reads its restart address from FFFC and FFFD, inside this ROM, so the monitor starts at power-on.'}
+else{who='Nothing. No chip answers.';why='No decoder output is active, so the data lines just float. A read gives junk and a write is ignored. (Memory can be added later with an expansion card.)'}
+hx.textContent='Address '+H+'H';o.textContent=`${H}H = ${g4}\n→ ${who}\n${why}`};
+s.addEventListener('input',f);document.querySelectorAll('[data-ad]').forEach(b=>b.addEventListener('click',()=>{s.value=parseInt(b.dataset.ad,16);f()}));f()})();
