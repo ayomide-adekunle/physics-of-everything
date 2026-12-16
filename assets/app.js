@@ -480,3 +480,86 @@ txt(x,'Terminal voltage',12,14,C.mute,'left');x.font='bold 15px system-ui';x.fil
 txt(x,'Chemical fuel left',348,14,C.mute,'right');box(x,208,19,140,10,C.line);const fg=x.createLinearGradient(208,0,348,0);fg.addColorStop(0,'#ef476f');fg.addColorStop(.5,'#ffd166');fg.addColorStop(1,'#06d6a0');x.fillStyle=fg;x.fillRect(208,19,140*f,10);x.strokeStyle=C.mute;x.lineWidth=1;x.strokeRect(208,19,140,10);
 const dead=f<.06;
 $('cello').textContent=T.name+'\nNegative end: '+T.leq+'\nPositive end: '+T.req+'\n\n'+(!on?(Q<.95?'The reactions are running for a moment and the terminals are charging up...':'Switch open. The reactions ran for a moment and then stopped. The charge on the terminals now pushes back as hard as the chemistry pulls, so nothing flows. Voltage = '+V.toFixed(2)+' V.'):(dead?'The fuel is gone. The reactions can no longer keep up, so the voltage collapses and the bulb goes dark. The battery still has all its electrons. It has run out of chemical energy.':'Current is flowing. Electrons leaving the negative end are replaced by the zinc reaction, and electrons arriving at the positive end are used up by the other reaction. Fuel left: '+Math.round(f*100)+'%.'))});
+// ===== round 4: p-n bias lab, generator, AC and rectifier =====
+const BS={h:[],e:[],lk:[],fl:[],lkAcc:0,drift:0,init:false};
+sim('bias',335,(x,dt)=>{const V=num('bsv')/100,Vb=.7,bar=Math.max(.02,Vb-V),s=Math.sqrt(bar/Vb),hw=Math.min(78,8+30*s),xL=180-hw,xR=180+hw,fwd=V>.02,rev=V<-.02,pc=Math.min(1,Math.exp((V-.7)/.18)),st=Math.min(dt,.05);
+if(!BS.init){BS.init=true;for(let i=0;i<9;i++){BS.h.push({x:30+R()*110,y:55+R()*80,c:false});BS.e.push({x:225+R()*110,y:55+R()*80,c:false})}}
+const vd=18+70*Math.max(0,V)/.7;
+for(const h of BS.h){h.y+=(R()-.5)*60*st;h.y=Math.max(50,Math.min(135,h.y));if(h.c){h.x+=60*st;if(h.x>xR+8+h.k){BS.fl.push({x:h.x,y:h.y,a:t});h.x=26+R()*20;h.c=false}}else{h.x+=(R()-.5)*50*st;if(fwd)h.x+=vd*st;if(rev&&h.x>xL-55)h.x-=40*Math.min(1,-V/1.5)*st;h.x=Math.max(24,h.x);if(h.x>xL-5){if(fwd&&R()<.15+.85*pc){h.c=true;h.k=R()*45}else h.x=xL-6-R()*3}}}
+for(const e of BS.e){e.y+=(R()-.5)*60*st;e.y=Math.max(50,Math.min(135,e.y));if(e.c){e.x-=60*st;if(e.x<xL-8-e.k){BS.fl.push({x:e.x,y:e.y,a:t});e.x=334-R()*20;e.c=false}}else{e.x+=(R()-.5)*50*st;if(fwd)e.x-=vd*st;if(rev&&e.x<xR+55)e.x+=40*Math.min(1,-V/1.5)*st;e.x=Math.min(336,e.x);if(e.x<xR+5){if(fwd&&R()<.15+.85*pc){e.c=true;e.k=R()*45}else e.x=xR+6+R()*3}}}
+if(rev){BS.lkAcc+=st*1.1;while(BS.lkAcc>=1){BS.lkAcc-=1;BS.lk.push({a:t,y:60+R()*70,d:R()<.5?1:-1})}}BS.lk=BS.lk.filter(l=>t-l.a<.9);BS.fl=BS.fl.filter(f=>t-f.a<.6);
+if(fwd)BS.drift+=Math.sqrt(pc)*110*st;
+// backdrop
+let g=x.createLinearGradient(0,0,360,335);g.addColorStop(0,'rgba(239,71,111,.10)');g.addColorStop(1,'rgba(17,138,178,.12)');x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(2,2,356,331,14):x.rect(2,2,356,331);x.fill();
+// regions
+x.fillStyle='rgba(239,71,111,.14)';x.fillRect(20,40,160,100);x.fillStyle='rgba(47,123,255,.14)';x.fillRect(180,40,160,100);x.fillStyle='rgba(120,120,120,.28)';x.fillRect(xL,40,xR-xL,100);x.strokeStyle=C.mute;x.lineWidth=1.5;x.strokeRect(20,40,320,100);
+txt(x,'p-type (holes)',100,32,'#d33d5f','center');txt(x,'n-type (electrons)',260,32,'#2465b8','center');
+// fixed ions
+x.font='bold 11px system-ui';x.textAlign='center';const nc=Math.max(1,Math.round(hw/14));for(let c=0;c<nc;c++){for(let r=0;r<4;r++){const y=58+r*25,xa=180-7-c*14,xb=180+7+c*14;if(xa>xL){x.beginPath();x.arc(xa,y,5.5,0,7);x.fillStyle='#b5384f';x.fill();x.fillStyle='#fff';x.fillText('−',xa,y+4)}if(xb<xR){x.beginPath();x.arc(xb,y,5.5,0,7);x.fillStyle='#2465b8';x.fill();x.fillStyle='#fff';x.fillText('+',xb,y+4)}}}
+txt(x,'the wall (bare fixed ions)',180,154,C.mute,'center');
+// carriers
+for(const h of BS.h){x.beginPath();x.arc(h.x,h.y,5,0,7);x.strokeStyle='#d33d5f';x.lineWidth=2.2;x.stroke()}for(const e of BS.e){x.beginPath();x.arc(e.x,e.y,4.8,0,7);x.fillStyle='#2f7bff';x.fill()}
+for(const l of BS.lk){const u=(t-l.a)/.9,px=l.d>0?xL-20+u*(xR-xL+40):xR+20-u*(xR-xL+40);x.beginPath();x.arc(px,l.y,3.2,0,7);x.fillStyle=l.d>0?'#2f7bff':'#d33d5f';x.shadowColor=x.fillStyle;x.shadowBlur=8;x.fill();x.shadowBlur=0}
+for(const f of BS.fl){const u=(t-f.a)/.6;x.strokeStyle='rgba(255,209,102,'+(1-u)+')';x.lineWidth=2;x.beginPath();x.arc(f.x,f.y,4+14*u,0,7);x.stroke()}
+// battery and wires
+x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=6;const wr=()=>{x.beginPath();x.moveTo(90,140);x.lineTo(90,190);x.lineTo(168,190);x.moveTo(192,190);x.lineTo(270,190);x.lineTo(270,140);x.stroke()};wr();x.strokeStyle='#b08968';x.lineWidth=3.5;wr();
+const pL=V>=-.02;x.lineWidth=4;x.strokeStyle=C.ink;x.beginPath();x.moveTo(170,pL?172:178);x.lineTo(170,pL?208:202);x.moveTo(190,pL?178:172);x.lineTo(190,pL?202:208);x.stroke();
+x.font='bold 14px system-ui';x.textAlign='center';x.fillStyle='#ef476f';x.fillText('+',pL?158:202,175);x.fillStyle='#118ab2';x.fillText('−',pL?202:158,175);
+if(fwd||rev||true){x.font='bold 10px system-ui';const nE=12,Tl=2*50+180+50;for(let i=0;i<nE;i++){const P=[[90,140],[90,190],[270,190],[270,140]],cum=polyCum(P),T=cum[cum.length-1],sOff=((i/nE*T+BS.drift)%T+T)%T,[px,py]=polyAt(P,cum,sOff);if(px>162&&px<198&&py>180)continue;const fd=Math.min(1,sOff/14,(T-sOff)/14);x.globalAlpha=(fwd?1:.35)*fd;x.shadowColor='#3aa0ff';x.shadowBlur=6;x.beginPath();x.arc(px,py,4,0,7);x.fillStyle='#2f7bff';x.fill();x.shadowBlur=0;x.fillStyle='#fff';x.fillText('−',px,py+3)}x.globalAlpha=1}
+const badge=fwd?['FORWARD BIAS','#06d6a0']:rev?['REVERSE BIAS','#ef476f']:['NO BIAS (battery off)',C.mute];x.font='bold 12px system-ui';x.fillStyle=badge[1];x.textAlign='center';x.fillText(badge[0]+'   '+(V>=0?'+':'')+V.toFixed(2)+' V',180,18);
+// energy hill
+const yB=318,H=Math.min(82,bar*36),y0=yB;x.fillStyle=C.card;x.fillRect(20,222,320,106);x.strokeStyle=C.mute;x.lineWidth=1;x.strokeRect(20,222,320,106);
+txt(x,'Energy hill for a hole  (how hard it is to cross)',180,236,C.ink,'center');
+const ys=u=>yB-H/(1+Math.exp(-u));x.beginPath();for(let px=24;px<=336;px+=4){const yy=ys((px-180)/(hw*.45));px===24?x.moveTo(px,yy):x.lineTo(px,yy)}x.strokeStyle='#ff9f1c';x.lineWidth=3.5;x.stroke();x.lineTo(336,yB+6);x.lineTo(24,yB+6);x.fillStyle='rgba(255,159,28,.16)';x.fill();
+const hy=ys(-9);x.beginPath();x.arc(60,hy-6,5,0,7);x.strokeStyle='#d33d5f';x.lineWidth=2.2;x.stroke();txt(x,'p side',60,252,C.mute,'center');txt(x,'n side',300,252,C.mute,'center');
+x.strokeStyle=C.ink;x.lineWidth=1.5;x.beginPath();x.moveTo(250,yB);x.lineTo(250,yB-H);x.stroke();x.textAlign=H>=22?'right':'left';txt(x,'hill '+(bar).toFixed(2)+' V',H>=22?244:258,H>=22?yB-H/2+4:yB-H-8,C.ink,H>=22?'right':'left');
+const I=V>.01?1e-12*(Math.exp(V/.0259)-1):0,fmt=v=>v>=1?v.toFixed(2)+' A':v>=1e-3?(v*1e3).toFixed(1)+' mA':v>=1e-6?(v*1e6).toFixed(1)+' µA':(v*1e9).toFixed(1)+' nA';
+$('bso').textContent=`Hill height: ${bar.toFixed(2)} V  (0.70 V with no battery)\nWall width: ${Math.round(s*100)}% of the unbiased wall\nCurrent: ${fwd?'about '+fmt(I):rev?'almost zero, a leak of about 1 nA from heat-made carriers':'none'}\n${fwd?'Carriers reach the wall, climb the lowered hill and recombine on the other side. The battery keeps supplying new ones.':rev?'The battery pulls the free carriers away from the wall, so more bare ions are exposed and the wall widens.':'Diffusion pushes carriers across and the wall pushes back. They balance.'}`});
+// generator
+const GN={th:0,hist:[]};
+sim('gen',235,(x,dt)=>{const rev=num('gnw')/100,st=Math.min(dt,.05);GN.th+=rev*2*Math.PI*st;const th=GN.th,cs=Math.cos(th),sn=Math.sin(th),cx=95,cy=118,Rr=38;GN.hist.push([t,cs]);while(GN.hist.length&&t-GN.hist[0][0]>6)GN.hist.shift();
+let g=x.createLinearGradient(0,0,360,235);g.addColorStop(0,'rgba(70,120,255,.10)');g.addColorStop(1,'rgba(255,160,60,.12)');x.fillStyle=g;x.fillRect(2,2,356,231);
+box(x,10,70,34,96,'#e63946');box(x,146,70,34,96,'#1d70d8');txt(x,'N',27,126,'#fff','center');txt(x,'S',163,126,'#fff','center');
+for(let i=0;i<5;i++)arrow(x,52,82+i*18,138,82+i*18,'rgba(120,120,120,.6)',1.2);txt(x,'magnetic field',95,62,C.mute,'center');
+x.setLineDash([3,4]);x.strokeStyle=C.mute;x.lineWidth=1;x.beginPath();x.arc(cx,cy,Rr,0,7);x.stroke();x.setLineDash([]);
+const ax=cx+Rr*cs,ay=cy-Rr*sn,bx=cx-Rr*cs,by=cy+Rr*sn;x.strokeStyle='#b08968';x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke();
+const mark=(px,py,out)=>{x.beginPath();x.arc(px,py,9,0,7);x.fillStyle=C.card;x.fill();x.strokeStyle=C.ink;x.lineWidth=1.8;x.stroke();if(out){x.beginPath();x.arc(px,py,2.6,0,7);x.fillStyle=C.ink;x.fill()}else{x.beginPath();x.moveTo(px-4,py-4);x.lineTo(px+4,py+4);x.moveTo(px+4,py-4);x.lineTo(px-4,py+4);x.stroke()}};
+mark(ax,ay,cs<0);mark(bx,by,cs>0);arrow(x,ax,ay,ax-sn*24*rev*3,ay-cs*24*rev*3,'#06d6a0',2.4);
+txt(x,'coil, seen end-on',cx,200,C.mute,'center');txt(x,'× current into page   • out of page',cx,216,C.mute,'center');
+// plot
+const px0=205,pw=145,pc=118,amp=48;txt(x,'Voltage the coil makes',px0+pw/2,18,C.ink,'center');x.strokeStyle=C.line;x.lineWidth=1;x.beginPath();x.moveTo(px0,pc);x.lineTo(px0+pw,pc);x.stroke();txt(x,'+',px0-8,pc-amp+6,C.h);txt(x,'−',px0-8,pc+amp,C.e);
+x.beginPath();GN.hist.forEach(([tt,v],i)=>{const u=px0+pw-(t-tt)/6*pw,y=pc-amp*v;i?x.lineTo(u,y):x.moveTo(u,y)});x.strokeStyle='#ff9f1c';x.lineWidth=2.5;x.stroke();x.beginPath();x.arc(px0+pw,pc-amp*cs,4.5,0,7);x.fillStyle='#ff9f1c';x.fill();
+txt(x,Math.abs(cs)<.12?'push is zero':(cs>0?'push this way →':'push this way ←'),px0+pw/2,198,Math.abs(cs)<.12?C.mute:C.ink,'center');
+const bb=cs*cs;if(bb>.02){const rg=x.createRadialGradient(px0+pw/2,214,2,px0+pw/2,214,26);rg.addColorStop(0,'rgba(255,230,120,'+.9*bb+')');rg.addColorStop(1,'rgba(255,150,0,0)');x.fillStyle=rg;x.beginPath();x.arc(px0+pw/2,214,26,0,7);x.fill()}x.beginPath();x.arc(px0+pw/2,214,8,0,7);x.fillStyle=bb>.05?'rgba(255,215,90,'+(.3+.7*bb)+')':'rgba(150,170,200,.3)';x.fill();x.strokeStyle=C.ink;x.lineWidth=1.5;x.stroke();
+$('gno').textContent=`The side of the coil moving across the field gets pushed along the wire. When it is moving straight across the field the push is largest. When the sides move along the field the push is zero. Half a turn later each side is moving the opposite way, so the push reverses. One turn is one full cycle of AC.`});
+// AC lab
+const ACS={t0:0,dr:0,drL:0,Vc:0,h:[]};
+sim('ac',420,(x,dt)=>{const mode=+document.getElementById('acm').value,f=num('acf')/100,st=Math.min(dt,.05);if(ACS.m!==mode){ACS.m=mode;ACS.h=[];ACS.Vc=0}ACS.t0+=st;const T0=ACS.t0,v=Math.sin(2*Math.PI*f*T0);let vL,iS,iL;
+if(mode===0){vL=v;iS=v;iL=v}else if(mode===1){vL=Math.max(0,v);iS=vL;iL=vL}else if(mode===2){vL=Math.abs(v);iS=v;iL=vL}else{const r=Math.abs(v);if(r>=ACS.Vc)ACS.Vc=r;else ACS.Vc*=Math.exp(-st/2.5);vL=ACS.Vc;iL=vL;iS=r>=ACS.Vc-.002?v:0}
+ACS.dr+=iS*70*st;ACS.drL+=iL*70*st;ACS.h.push([T0,v,vL]);const Wd=2.5/f;while(ACS.h.length&&T0-ACS.h[0][0]>Wd+.2)ACS.h.shift();
+let g=x.createLinearGradient(0,0,360,420);g.addColorStop(0,'rgba(70,120,255,.10)');g.addColorStop(1,'rgba(255,160,60,.12)');x.fillStyle=g;x.fillRect(2,2,356,416);
+const plot=(yc,col,idx,title)=>{txt(x,title,40,yc-44,C.ink,'left');x.strokeStyle=C.line;x.lineWidth=1;x.setLineDash([3,3]);x.beginPath();x.moveTo(40,yc);x.lineTo(345,yc);x.stroke();x.setLineDash([]);x.beginPath();ACS.h.forEach((p,i)=>{const u=40+305-(T0-p[0])/Wd*305,y=yc-32*p[idx];i?x.lineTo(u,y):x.moveTo(u,y)});x.strokeStyle=col;x.lineWidth=2.6;x.stroke();const last=ACS.h[ACS.h.length-1];x.beginPath();x.arc(345,yc-32*last[idx],4.5,0,7);x.fillStyle=col;x.fill();txt(x,'+',30,yc-24,C.h,'right');txt(x,'−',30,yc+32,C.e,'right')};
+plot(66,'#2f7bff',1,'Voltage from the wall outlet');plot(156,'#ff9f1c',2,'Voltage across the bulb');
+const ok=(on)=>on?'#06d6a0':C.mute,dio=(cx,cy,ang,on)=>{x.save();x.translate(cx,cy);x.rotate(ang);x.fillStyle=ok(on);x.strokeStyle=C.ink;x.lineWidth=1.5;x.beginPath();x.moveTo(-9,-10);x.lineTo(-9,10);x.lineTo(9,0);x.closePath();x.fill();x.stroke();x.beginPath();x.moveTo(9,-10);x.lineTo(9,10);x.lineWidth=3;x.stroke();x.restore()};
+const wire=(pts,w)=>{x.lineJoin='round';x.lineCap='round';for(const [c,wd] of [['rgba(0,0,0,.4)',7],['#b08968',4]]){x.strokeStyle=c;x.lineWidth=wd;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()}};
+const src=(cx,cy)=>{x.beginPath();x.arc(cx,cy,16,0,7);x.fillStyle=C.card;x.fill();x.strokeStyle=C.ink;x.lineWidth=2;x.stroke();x.beginPath();for(let i=0;i<=20;i++){const u=-9+i*.9,y=cy-5*Math.sin(i/20*6.283);i?x.lineTo(cx+u,y):x.moveTo(cx+u,y)}x.stroke();txt(x,v>0?'+':'−',cx-24,cy-16,v>0?C.h:C.e,'center');txt(x,v>0?'−':'+',cx-24,cy+22,v>0?C.e:C.h,'center')};
+const bulb=(cx,cy,b)=>{b=Math.min(1,b);if(b>.02){const rg=x.createRadialGradient(cx,cy,3,cx,cy,22+30*b);rg.addColorStop(0,'rgba(255,230,120,'+.9*b+')');rg.addColorStop(1,'rgba(255,150,0,0)');x.fillStyle=rg;x.beginPath();x.arc(cx,cy,22+30*b,0,7);x.fill()}x.beginPath();x.arc(cx,cy,15,0,7);x.fillStyle=C.card;x.fill();x.fillStyle=b>.04?'rgba(255,215,90,'+(.3+.7*b)+')':'rgba(150,170,200,.25)';x.fill();x.strokeStyle=C.ink;x.lineWidth=2;x.stroke()};
+const elec=(P,drift,n,skip)=>{const cum=polyCum(P),T=cum[cum.length-1];x.font='bold 9px system-ui';x.textAlign='center';for(let i=0;i<n;i++){const s=(((i/n*T-drift)%T)+T)%T,[px,py]=polyAt(P,cum,s);if(skip&&skip(px,py))continue;const fd=Math.min(1,s/12,(T-s)/12);x.globalAlpha=fd;x.shadowColor='#3aa0ff';x.shadowBlur=7;x.beginPath();x.arc(px,py,4.1,0,7);x.fillStyle='#2f7bff';x.fill();x.shadowBlur=0;x.fillStyle='#fff';x.fillText('−',px,py+3.2);x.globalAlpha=1}};
+let note;
+if(mode<2){const L=[[40,294],[40,252],[320,252],[320,294],[320,326],[320,372],[40,372],[40,326],[40,294]];wire(L.slice(0,4));wire(L.slice(4,8));src(40,310);bulb(320,310,vL*vL);
+if(mode===1)dio(180,252,0,v>.03);
+elec(L,ACS.dr,22,(px,py)=>(Math.hypot(px-40,py-310)<20)||(Math.hypot(px-320,py-310)<19)||(mode===1&&Math.abs(py-252)<3&&Math.abs(px-180)<12));
+txt(x,mode===1?'one diode':'plain wire',180,238,C.mute,'center');txt(x,'AC source',54,352,C.mute,'left');txt(x,'bulb',304,352,C.mute,'right')}
+else{const Lx=120,Rx=260,Tx=190,Ty=232,By=372,My=302;const D=[[[Lx,My],[Tx,Ty]],[[Rx,My],[Tx,Ty]],[[190,By],[Lx,My]],[[190,By],[Rx,My]]];
+wire([[40,294],[40,218],[300,218],[300,My],[Rx,My]]);wire([[Lx,My],[78,My],[78,326],[40,326]]);
+x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=6;D.forEach(d=>{x.beginPath();x.moveTo(d[0][0],d[0][1]);x.lineTo(d[1][0],d[1][1]);x.stroke()});x.strokeStyle='#b08968';x.lineWidth=3.5;D.forEach(d=>{x.beginPath();x.moveTo(d[0][0],d[0][1]);x.lineTo(d[1][0],d[1][1]);x.stroke()});
+const mid=d=>[(d[0][0]+d[1][0])/2,(d[0][1]+d[1][1])/2],ang=d=>Math.atan2(d[1][1]-d[0][1],d[1][0]-d[0][0]),mv=Math.abs(v)>.05;
+[[0,v<0],[1,v>0],[2,v>0],[3,v<0]].forEach(([k,on])=>{const m=mid(D[k]);dio(m[0],m[1],ang(D[k]),on&&mv)});
+wire([[190,Ty],[190,250],[205,250],[205,354],[190,354],[190,By]]);
+if(mode===3){wire([[190,250],[172,250],[172,292]]);wire([[172,312],[172,354],[190,354]]);x.strokeStyle=C.ink;x.lineWidth=3;x.beginPath();x.moveTo(162,292);x.lineTo(182,292);x.moveTo(162,312);x.lineTo(182,312);x.stroke();const lv=ACS.Vc;box(x,164,296,16,12,'#ff9f1c');x.globalAlpha=1-lv;box(x,164,296,16,12,C.card);x.globalAlpha=1}
+src(40,310);bulb(205,302,vL*vL);
+elec([[40,294],[40,218],[300,218],[300,My],[Rx+8,My]],ACS.dr,12);elec([[Lx-8,My],[78,My],[78,326],[40,326]],ACS.dr,5,(px,py)=>Math.hypot(px-40,py-310)<20);
+elec([[190,Ty],[190,250],[205,250],[205,354],[190,354],[190,By]],ACS.drL,10,(px,py)=>Math.hypot(px-205,py-302)<18);
+txt(x,'AC in',54,352,C.mute,'left');txt(x,'bulb',214,398,C.mute,'left');if(mode===3)txt(x,'capacitor',170,398,C.mute,'right')}
+const note0=['Plain AC: the push flips back and forth. The electrons shuffle one way, then the other. The bulb gets the same heat either way, so it glows.','One diode: only the positive half of each cycle gets through. The bulb is on half the time and gets pulses. The electrons move one way and rest.','Four diodes (a bridge): the diodes steer both halves through the bulb in the same direction. The electrons in the bulb always go one way, even though the ones near the outlet still shuffle.','Bridge and a capacitor: the capacitor fills at each peak and feeds the bulb between peaks. The bulb voltage is much steadier, which is close to DC.'][mode];
+$('aco').textContent=note0+'\nShown in slow motion. Real mains flips '+'60 times a second (50 in many countries), far too fast to see.'});
