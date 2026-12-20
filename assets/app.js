@@ -1036,3 +1036,11 @@ ci.addEventListener('input',f);document.getElementById('cfold').addEventListener
 const f=()=>{const i=+s.value,n=+document.getElementById('zn').value;document.getElementById('znv').textContent=n;document.getElementById('zsn').textContent=`Step ${i+1} of ${S.length}: ${S[i][0]}`;document.getElementById('zdt').textContent=S[i][1];
 const shared=60,priv=15;document.getElementById('zmem').textContent=`Illustrative round numbers (not measurements): the shared pre-loaded part is about ${shared} MB and each app\'s own part about ${priv} MB.\nIf every app loaded its own copy: ${n} × (${shared}+${priv}) = ${n*(shared+priv)} MB.\nWith Zygote forking and copy-on-write: ${shared} + ${n} × ${priv} = ${shared+n*priv} MB.\nSaved: ${n*(shared+priv)-(shared+n*priv)} MB, and each app also starts faster because the loading was already done once at boot.`};
 s.addEventListener('input',f);document.getElementById('zn').addEventListener('input',f);f()})();
+
+// ---- home: per-card progress ----
+(()=>{const cards=document.querySelectorAll('.journey a[data-g]');if(!cards.length)return;let seen=[];try{seen=JSON.parse(localStorage.getItem('seen')||'[]')}catch(e){}
+cards.forEach(a=>{let g;try{g=JSON.parse(a.dataset.g)}catch(e){return}if(!g.length)return;const d=g.filter(k=>seen.includes(k)).length,st=a.querySelector('.jst');
+const nx=g.find(k=>!seen.includes(k));if(nx)a.setAttribute('href',nx);
+if(d===g.length){a.classList.add('jdone');st.innerHTML='✓ Finished'+(g.length>1?' · all '+g.length+' lessons':'')}
+else if(d>0){a.classList.add('jpart');st.innerHTML='<i><b style="width:'+Math.round(100*d/g.length)+'%"></b></i>'+d+' of '+g.length+' done · continue →'}
+else st.innerHTML='<i><b style="width:0"></b></i>Not started · '+g.length+' lesson'+(g.length>1?'s':'')})})();

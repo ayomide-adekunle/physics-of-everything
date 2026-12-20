@@ -69,3 +69,4 @@ table.en{border-collapse:collapse;width:100%;max-width:560px;margin:10px 0}table
 .alst span.on{opacity:1;background:#ff3b30;color:#fff;border-color:#ff3b30}
 .altair pre.out{white-space:pre;overflow-x:auto;font-size:11.5px}
 .src li{overflow-wrap:anywhere}pre.code{overflow-x:auto;max-width:100%}.xbt{border-collapse:collapse}.xbt th,.xbt td{border:1px solid var(--line);padding:2px 4px;font-size:12px}.xo{background:rgba(76,155,232,.15)}#shg,#shv{overflow-x:auto}.shi{background:var(--card);color:var(--ink);border:0;font-size:12px}
+.jst{display:block;margin-top:10px;font-size:.82rem;color:var(--mute)}.jst i{display:block;height:6px;border-radius:4px;background:var(--line);margin-bottom:6px;overflow:hidden}.jst i b{display:block;height:100%;background:var(--acc,#4c9be8)}.jdone{border-color:#58b86a!important}.jdone .jst{color:#58b86a;font-weight:600}.jdone h3::after{content:" ✓";color:#58b86a}.jpart{border-color:var(--acc,#4c9be8)!important}
