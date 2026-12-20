@@ -931,3 +931,108 @@ else if(a>=0xFF00){who='ROM chip: the 256-byte Woz Monitor program';why='A15–A
 else{who='Nothing. No chip answers.';why='No decoder output is active, so the data lines just float. A read gives junk and a write is ignored. (Memory can be added later with an expansion card.)'}
 hx.textContent='Address '+H+'H';o.textContent=`${H}H = ${g4}\n→ ${who}\n${why}`};
 s.addEventListener('input',f);document.querySelectorAll('[data-ad]').forEach(b=>b.addEventListener('click',()=>{s.value=parseInt(b.dataset.ad,16);f()}));f()})();
+// ===== round 8: software labs =====
+// ---- BASIC tokenizer ----
+(()=>{const ta=document.getElementById('tkin');if(!ta||!ta.addEventListener)return;const out=document.getElementById('tkout');
+const W="END FOR NEXT DATA INPUT# INPUT DIM READ LET GOTO RUN IF RESTORE GOSUB RETURN REM STOP ON WAIT LOAD SAVE VERIFY DEF POKE PRINT# PRINT CONT LIST CLEAR CMD SYS OPEN CLOSE GET NEW TAB( TO FN SPC( THEN NOT STEP + - * / ^ AND OR > = < SGN INT ABS USR FRE POS SQR RND LOG EXP COS SIN TAN ATN PEEK LEN STR$ VAL ASC CHR$ LEFT$ RIGHT$ MID$ GO".split(' ');
+const TK=W.map((k,i)=>[k,128+i]);const nm={};TK.forEach(([k,n])=>nm[n]=k);
+const h=v=>v.toString(16).toUpperCase().padStart(2,'0');
+function tk(s){const o=[];let i=0,q=0;while(i<s.length){const c=s[i];if(c==='"'){q=!q;o.push(34);i++;continue}if(q||c===' '){o.push(c.charCodeAt(0));i++;continue}
+const up=s.slice(i).toUpperCase();let hit=null;for(const[k,n]of TK){if(up.startsWith(k)){hit=[k,n];break}}
+if(hit){o.push(hit[1]);i+=hit[0].length;if(hit[0]==='REM'||hit[0]==='DATA'){while(i<s.length){o.push(s.charCodeAt(i));i++}}}else{o.push(c.toUpperCase().charCodeAt(0));i++}}return o}
+const f=()=>{const lines=ta.value.split('\n').map(l=>l.trim()).filter(l=>l);let tot=0,txt=0,res='';
+for(const l of lines){const m=l.match(/^(\d+)\s*(.*)$/);if(!m){res+=`(ignored, no line number): ${l}\n`;continue}const num=+m[1],body=m[2],b=tk(body);const size=2+2+b.length+1;tot+=size;txt+=l.length+1;
+let show='';for(const v of b)show+=v>=128?`[${nm[v]}]`:String.fromCharCode(v);
+res+=`Line ${num}\n  you typed:   ${body}  (${body.length} characters)\n  stored as:   ${show}\n  bytes:       ${h(0)} ${h(0)} | ${h(num&255)} ${h(num>>8)} | ${b.map(h).join(' ')} | 00\n  size:        2 (link) + 2 (line number) + ${b.length} + 1 (end) = ${size} bytes\n\n`}
+res+=`Whole program: ${tot} bytes stored, against about ${txt} bytes if the text were kept as typed.\nFor scale: the first Altair had 256 bytes of memory and Altair BASIC 4K was made for 4,096.`;out.textContent=res};
+ta.addEventListener('input',f);f()})();
+
+// ---- mini spreadsheet ----
+(()=>{const g=document.getElementById('shg');if(!g)return;const cols=['A','B','C'],rows=[1,2,3,4,5,6];
+const init={A1:'Rent',B1:'800',C1:'=B1/B5',A2:'Food',B2:'300',C2:'=B2/B5',A3:'Phone',B3:'60',C3:'=B3/B5',A4:'Total',B4:'=SUM(B1:B3)',C4:'=B4/B5',A5:'Income',B5:'1500',A6:'Left over',B6:'=B5-B4'};
+let h='<table class="xbt"><tr><th></th>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr>';
+for(const r of rows){h+=`<tr><th>${r}</th>`+cols.map(c=>`<td><input class="shi" data-c="${c}${r}" value="${init[c+r]||''}" style="width:92px"></td>`).join('')+'</tr>'}g.innerHTML=h+'</table>';
+const inp=()=>{const o={};g.querySelectorAll('.shi').forEach(e=>o[e.dataset.c]=e.value.trim());return o};
+const exp=s=>{const o=[];const m=s.match(/^([A-C])([1-6]):([A-C])([1-6])$/);if(!m)return[s];for(let c=m[1].charCodeAt(0);c<=m[3].charCodeAt(0);c++)for(let r=+m[2];r<=+m[4];r++)o.push(String.fromCharCode(c)+r);return o};
+const refs=f=>{const o=new Set();(f.match(/[A-C][1-6]:[A-C][1-6]|[A-C][1-6]/g)||[]).forEach(t=>exp(t).forEach(x=>o.add(x)));return[...o]};
+const run=(ch)=>{const I=inp(),V={},st=new Set(),ord=[];
+const ev=k=>{if(k in V)return V[k];const s=I[k]||'';if(st.has(k))throw new Error('circular reference at '+k);st.add(k);let v;
+if(s[0]==='='){let e=s.slice(1).toUpperCase();e=e.replace(/SUM\(([A-C][1-6]:[A-C][1-6])\)/g,(_,r)=>'('+exp(r).map(c=>ev(c)).join('+')+')');e=e.replace(/[A-C][1-6]/g,c=>'('+ev(c)+')');if(!/^[0-9+\-*/().\se]*$/i.test(e))throw new Error('cannot read formula in '+k);v=Function('"use strict";return ('+e+')')();ord.push(k)}
+else if(s===''){v=0}else if(!isNaN(+s)){v=+s}else{v=s}st.delete(k);V[k]=v;return v};
+let err='';const all=[];for(const r of rows)for(const c of cols)all.push(c+r);
+try{all.forEach(ev)}catch(e){err=e.message}
+const fmt=(k,v)=>typeof v==='number'?(Number.isInteger(v)?v:(v<1&&k[0]==='C'?(v*100).toFixed(1)+'%':v.toFixed(2))):v;
+let t='<table class="xbt"><tr><th></th>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr>';for(const r of rows){t+=`<tr><th>${r}</th>`+cols.map(c=>`<td style="text-align:right;min-width:92px" class="${(I[c+r]||'')[0]==='='?'xo':''}">${err&&!(c+r in V)?'#ERR':fmt(c+r,V[c+r])}</td>`).join('')+'</tr>'}
+document.getElementById('shv').innerHTML=t+'</table>';
+let o=err?'Problem: '+err+'\n':'';if(ch){const dep=all.filter(k=>(I[k]||'')[0]==='='&&refs(I[k]).includes(ch));
+const seen=new Set([ch]);let fr=[ch];const chain=[];while(fr.length){const n=[];for(const x of fr)for(const k of all)if((I[k]||'')[0]==='='&&!seen.has(k)&&refs(I[k]).includes(x)){seen.add(k);chain.push(k);n.push(k)}fr=n}
+o+=`You changed ${ch}. Cells that must be recalculated because they use it, directly or through other cells: ${chain.length?chain.join(', '):'none'}.`}else o+='Edit any cell on the left. Formulas start with =, for example =B1+B2 or =SUM(B1:B3).';
+document.getElementById('sho').textContent=o};
+g.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.c)run(e.target.dataset.c)});run(null)})();
+
+// ---- FAT floppy ----
+(()=>{const box=document.getElementById('fatg');if(!box)return;const N=32,base=2,EOF=0xFFF,pal=['#4c9be8','#e8944c','#58b86a','#c06ad8','#d8c34c','#e06666'];
+let fat,files,nextId;const init=()=>{fat=new Array(N).fill(0);files=[];nextId=1;[['README.TXT',[2,3]],['EDLIN.COM',[4,5,6]],['GAME.EXE',[7,8,9,10]],['NOTES.DOC',[11]]].forEach(([n,c])=>mk(n,c))};
+function mk(n,cl){cl.forEach((c,i)=>fat[c-base]=i<cl.length-1?cl[i+1]:EOF);files.push({n,first:cl[0],col:pal[(files.length+nextId)%pal.length]});nextId++}
+const chain=f=>{const o=[];let c=f.first;while(c!==EOF&&o.length<N){o.push(c);c=fat[c-base]}return o};
+const sel=document.getElementById('fats');const draw=()=>{const owner={};files.forEach(f=>chain(f).forEach(c=>owner[c]=f));
+let h='';for(let i=0;i<N;i++){const c=i+base,f=owner[c];h+=`<span title="cluster ${c}" style="display:inline-block;width:20px;height:20px;margin:1px;border-radius:3px;font-size:8px;line-height:20px;text-align:center;color:#fff;background:${f?f.col:'#555'};opacity:${f?1:.35}">${c}</span>`;if(i%16===15)h+='<br>'}box.innerHTML=h;
+const cur=sel.value;sel.innerHTML=files.map(f=>`<option>${f.n}</option>`).join('');if(files.some(f=>f.n===cur))sel.value=cur;
+const f=files.find(x=>x.n===sel.value)||files[0];let o='';if(f){const ch=chain(f);o=`Directory entry for ${f.n}: "first cluster = ${f.first}".\n`+ch.map(c=>`FAT[${c}] = ${fat[c-base]===EOF?'end of file':fat[c-base]}`).join('\n')+`\nThe file is read by following ${ch.length} links: ${ch.join(' → ')}.\n`+(ch.some((c,i)=>i&&c!==ch[i-1]+1)?'This file is FRAGMENTED: its pieces are not side by side, so the disk head must jump around.':'This file is in one piece.')}else o='The disk is empty.';
+const free=fat.filter(x=>x===0).length;document.getElementById('fato').textContent=o+`\nFree clusters: ${free} of ${N}.`};
+sel.addEventListener('change',draw);
+document.getElementById('fatd').onclick=()=>{const f=files.find(x=>x.n===sel.value);if(!f)return;chain(f).forEach(c=>fat[c-base]=0);files=files.filter(x=>x!==f);draw()};
+document.getElementById('fatn').onclick=()=>{const n=+document.getElementById('fatz').value,free=[];for(let i=0;i<N;i++)if(fat[i]===0)free.push(i+base);if(free.length<n){document.getElementById('fato').textContent='Not enough free clusters.';return}mk('NEW'+nextId+'.DAT',free.slice(0,n));draw();sel.value='NEW'+(nextId-1)+'.DAT';draw()};
+document.getElementById('fatr').onclick=()=>{init();draw()};
+document.getElementById('fatf').onclick=()=>{let p=base;const old=files.map(f=>({f,ch:chain(f)}));fat.fill(0);old.forEach(({f,ch})=>{const nc=ch.map((_,i)=>p+i);p+=ch.length;nc.forEach((c,i)=>fat[c-base]=i<nc.length-1?nc[i+1]:EOF);f.first=nc[0]});draw()};
+init();draw()})();
+
+// ---- window manager ----
+const WM={w:[{n:'Notes',x:22,y:34,w:150,h:96,c:0},{n:'Paint',x:96,y:76,w:160,h:110,c:1},{n:'Clock',x:196,y:24,w:128,h:92,c:2}],drag:null,last:'Press on a window, then drag it.',ev:0};
+(()=>{const c=$('wm');if(!c||!c.addEventListener)return;c.style.touchAction='none';const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*360,(e.clientY-r.top)/r.height*260]};
+const top=(x,y)=>{for(let i=WM.w.length-1;i>=0;i--){const w=WM.w[i];if(x>=w.x&&x<=w.x+w.w&&y>=w.y&&y<=w.y+w.h)return i}return -1};
+c.addEventListener('pointerdown',e=>{const[x,y]=pos(e);WM.ev++;const i=top(x,y);if(i<0){WM.last=`Event ${WM.ev}: mouse down at (${x|0}, ${y|0}). No window there: the click goes to the desktop.`;return}
+const w=WM.w.splice(i,1)[0];WM.w.push(w);const intitle=y<=w.y+14;WM.last=`Event ${WM.ev}: mouse down at (${x|0}, ${y|0}). Hit-test, front to back: topmost window under the point is "${w.n}". `+(i<WM.w.length-1?'It is brought to the front. ':'It was already in front. ')+(intitle?'The click is on the title bar, so start dragging.':'The click is inside the window, so the window\'s own program gets it.');
+if(intitle)WM.drag={w,dx:x-w.x,dy:y-w.y};c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{if(!WM.drag)return;const[x,y]=pos(e);WM.drag.w.x=Math.max(0,Math.min(360-40,x-WM.drag.dx));WM.drag.w.y=Math.max(0,Math.min(260-20,y-WM.drag.dy))});
+const up=()=>{WM.drag=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)})();
+sim('wm',260,(x,dt)=>{const W=360,H=260;x.fillStyle=C.card;x.fillRect(0,0,W,H);x.fillStyle=C.line;for(let yy=0;yy<H;yy+=4)for(let xx=(yy/4%2)*2;xx<W;xx+=4)x.fillRect(xx,yy,1,1);
+const col=['#4c9be8','#e8944c','#58b86a'];
+WM.w.forEach((w,i)=>{x.fillStyle='rgba(0,0,0,.35)';x.fillRect(w.x+3,w.y+3,w.w,w.h);x.fillStyle='#fff';x.fillRect(w.x,w.y,w.w,w.h);x.strokeStyle='#000';x.lineWidth=1;x.strokeRect(w.x+.5,w.y+.5,w.w,w.h);
+x.fillStyle='#000';for(let k=3;k<11;k+=2)x.fillRect(w.x+1,w.y+k,w.w-1,1);x.fillStyle='#fff';x.fillRect(w.x+w.w/2-34,w.y+1,68,12);x.fillStyle='#000';x.font='11px sans-serif';x.textAlign='center';x.fillText(w.n,w.x+w.w/2,w.y+11);x.strokeRect(w.x+6.5,w.y+3.5,7,7);
+x.fillStyle=col[w.c];if(w.c===0){for(let k=0;k<5;k++)x.fillRect(w.x+10,w.y+24+k*12,w.w-30-k*9,3)}else if(w.c===1){x.beginPath();x.arc(w.x+w.w/2,w.y+w.h/2+8,26,0,7);x.fill();x.fillRect(w.x+14,w.y+26,30,18)}else{x.strokeStyle=col[2];x.lineWidth=3;x.beginPath();x.arc(w.x+w.w/2,w.y+w.h/2+8,28,0,7);x.stroke();x.beginPath();x.moveTo(w.x+w.w/2,w.y+w.h/2+8);x.lineTo(w.x+w.w/2+14,w.y+w.h/2-6);x.stroke()}
+if($('wmw').checked){x.strokeStyle='#e33';x.lineWidth=1;x.setLineDash([3,3]);x.strokeRect(w.x+.5,w.y+.5,w.w,w.h);x.setLineDash([])}});
+// pixel counts: naive repaint of all windows vs only the visible parts
+let all=0,vis=0;WM.w.forEach(w=>all+=w.w*w.h);for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++){for(let i=WM.w.length-1;i>=0;i--){const w=WM.w[i];if(xx>=w.x&&xx<w.x+w.w&&yy>=w.y&&yy<w.y+w.h){vis++;break}}}
+$('wmo').textContent=WM.last+`\nIf the computer repainted every window in full it would paint ${all.toLocaleString('en-US')} dots. Painting only the parts you can see needs ${vis.toLocaleString('en-US')}. (Atkinson's "regions" were the way to work out those visible shapes quickly.)`});
+
+// ---- scheduler ----
+(()=>{const q=document.getElementById('sq');if(!q||!q.addEventListener)return;const f=()=>{const Q=+q.value,batch=document.getElementById('sb').checked;document.getElementById('sqv').textContent=Q;
+const jobs=[{n:'Video encode',need:12,c:'#4c9be8'},{n:'Music',need:8,c:'#58b86a'},{n:'Download',need:16,c:'#e8944c'}];const click={n:'Your click',need:1,c:'#e33',arr:2};
+const T=[];let t=0,queue=jobs.slice(),sw=0,cur=null,used=0,added=false;const fin={},start={};
+const maxT=80;while(t<maxT&&(queue.length||cur||!added)){if(!added&&t>=click.arr){queue.push(click);added=true}
+if(cur===null){if(!queue.length){if(!added){T.push(null);t++;continue}break}cur=queue.shift();used=0;if(T.length&&T[T.length-1]&&T[T.length-1].n!==cur.n)sw++;if(!(cur.n in start))start[cur.n]=t}
+T.push(cur);cur.need--;used++;t++;if(cur.need<=0){fin[cur.n]=t;cur=null}else if(!batch&&used>=Q){if(added||queue.length){queue.push(cur);cur=null}}}
+let bar='';for(const s of T)bar+=s?`<i style="display:inline-block;width:7px;height:22px;background:${s.c}" title="${s.n}"></i>`:'<i style="display:inline-block;width:7px;height:22px;background:#444"></i>';document.getElementById('sgr').innerHTML=bar+'<div style="font-size:11px;opacity:.7">each block = one tick of CPU time</div>';
+const r=fin['Your click']-click.arr;document.getElementById('so').textContent=`Finished at tick: Video ${fin['Video encode']}, Music ${fin['Music']}, Download ${fin['Download']}.\nYour click arrived at tick 2 and was answered at tick ${fin['Your click']}: you waited ${r-1} ticks for a 1-tick job.\nSwitches between programs: ${sw}.\n`+(batch?'No multitasking: each job runs to the end, like a 1960s batch machine. The click has to wait for whatever started first.':'Round-robin: each program gets a turn of '+Q+' tick(s), then the next. Shorter turns mean quicker answers to your click but more switches (and each switch costs time in a real machine).')};
+q.addEventListener('input',f);document.getElementById('sb').addEventListener('change',f);f()})();
+
+// ---- mini compiler ----
+(()=>{const ci=document.getElementById('cin');if(!ci||!ci.addEventListener)return;const f=()=>{const src=ci.value;const fold=document.getElementById('cfold').checked;const o=document.getElementById('cout');
+try{const tk=[];const re=/\s*(\d+|[-+*/()])/y;let m,i=0;while(i<src.trim().length){re.lastIndex=i;m=re.exec(src.trim());if(!m)throw new Error('I do not understand the character at position '+(i+1));tk.push(m[1]);i=re.lastIndex}
+const pr={'+':1,'-':1,'*':2,'/':2};const out=[],st=[];for(const t of tk){if(/^\d+$/.test(t))out.push(t);else if(t==='(')st.push(t);else if(t===')'){while(st.length&&st[st.length-1]!=='(')out.push(st.pop());if(!st.length)throw new Error('unmatched )');st.pop()}else{while(st.length&&st[st.length-1]!=='('&&pr[st[st.length-1]]>=pr[t])out.push(st.pop());st.push(t)}}
+while(st.length){const s=st.pop();if(s==='(')throw new Error('unmatched (');out.push(s)}
+const ast=[];for(const t of out){if(/^\d+$/.test(t))ast.push({n:+t});else{const b=ast.pop(),a=ast.pop();if(!a||!b)throw new Error('an operator is missing a number');ast.push({op:t,a,b})}}if(ast.length!==1)throw new Error('the expression is not complete');
+const calc=(op,a,b)=>op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:Math.trunc(a/b);
+const fd=n=>{if(n.n!==undefined)return n;const a=fd(n.a),b=fd(n.b);if(a.n!==undefined&&b.n!==undefined&&!(n.op==='/'&&b.n===0))return{n:calc(n.op,a.n,b.n)};return{op:n.op,a,b}};
+const tree=fold?fd(ast[0]):ast[0];const show=n=>n.n!==undefined?String(n.n):'('+show(n.a)+' '+n.op+' '+show(n.b)+')';
+const code=[];const gen=n=>{if(n.n!==undefined){code.push(['PUSH '+n.n,n]);return}gen(n.a);gen(n.b);code.push([{'+':'ADD','-':'SUB','*':'MUL','/':'DIV'}[n.op],n])};gen(tree);
+const stack=[];let trace='';for(const[ins]of code){if(ins.startsWith('PUSH'))stack.push(+ins.slice(5));else{const b=stack.pop(),a=stack.pop();if(ins==='DIV'&&b===0)throw new Error('divide by zero at run time');stack.push(calc({ADD:'+',SUB:'-',MUL:'*',DIV:'/'}[ins],a,b))}trace+=`${ins.padEnd(9)}stack: [${stack.join(', ')}]\n`}
+o.textContent=`1. Tokens (the lexer):\n   ${tk.join('  ')}\n\n2. Tree (the parser; precedence and brackets decide the shape):\n   ${show(ast[0])}\n\n3. After the optimizer (${fold?'constant folding is ON: sums of known numbers are done now, at compile time':'optimizer off'}):\n   ${show(tree)}\n\n4. Code for a simple stack machine (the code generator), and running it:\n${trace}\nResult: ${stack[0]}.  Instructions: ${code.length}.`}catch(e){o.textContent='Compiler error: '+e.message}};
+ci.addEventListener('input',f);document.getElementById('cfold').addEventListener('change',f);f()})();
+
+// ---- Android app launch ----
+(()=>{const s=document.getElementById('zst');if(!s||!s.addEventListener)return;const S=[['You tap the app icon','The launcher app (itself just an app) tells the system "start this app". The request travels by Binder, Android\'s inter-process messaging.'],['system_server decides','A big system process (system_server) holds services such as the Activity Manager. It checks that the app exists, is allowed, and is not already running.'],['A request goes to Zygote','system_server writes a message to the Zygote process over a local socket: "start a new process for this app".'],['Zygote forks','Zygote calls fork(). Linux copies the process cheaply. The child shares all of Zygote\'s memory pages (the pre-loaded Android classes and resources) with it and only copies a page if it is written to (copy-on-write).'],['The new process becomes your app','The child sets its identity: its own Linux user ID, its permissions, its SELinux label. It now runs your app\'s code in its own copy of the Android Runtime (ART).'],['The app builds its screen','ActivityThread starts, your Activity\'s onCreate runs, and the app creates its views. Heavy code is already compiled ahead of time or by the JIT.'],['SurfaceFlinger puts it on screen','The app draws into a buffer. SurfaceFlinger, the system compositor, combines buffers from all apps and sends the result to the display.']];
+const f=()=>{const i=+s.value,n=+document.getElementById('zn').value;document.getElementById('znv').textContent=n;document.getElementById('zsn').textContent=`Step ${i+1} of ${S.length}: ${S[i][0]}`;document.getElementById('zdt').textContent=S[i][1];
+const shared=60,priv=15;document.getElementById('zmem').textContent=`Illustrative round numbers (not measurements): the shared pre-loaded part is about ${shared} MB and each app\'s own part about ${priv} MB.\nIf every app loaded its own copy: ${n} × (${shared}+${priv}) = ${n*(shared+priv)} MB.\nWith Zygote forking and copy-on-write: ${shared} + ${n} × ${priv} = ${shared+n*priv} MB.\nSaved: ${n*(shared+priv)-(shared+n*priv)} MB, and each app also starts faster because the loading was already done once at boot.`};
+s.addEventListener('input',f);document.getElementById('zn').addEventListener('input',f);f()})();

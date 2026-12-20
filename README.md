@@ -8,6 +8,7 @@ An interactive, beginner-friendly course that follows one story: from the electr
 - Chapter 3, `games/`: how the first video games were built (Tennis for Two, Spacewar!, Pong, Atari 2600).
 - Chapter 4, `communication/`: the telephone, mobile phones and the internet.
 - Chapter 5, `pc/`: the personal computer: Engelbart and PARC, the Intel 8080, the Altair 8800 and the Apple I.
+- Chapter 6, `software/`: Microsoft BASIC, Apple II and VisiCalc, CP/M and DOS, the GUI, Macintosh, Windows, Unix/GNU/Linux, compilers and kernels, iOS and Android. Code snippets are from openly licensed projects (MIT, GPL-2.0, Apache-2.0) with the source and licence named.
 - `assets/style.css` and `assets/app.js` are shared by every page.
 - Easy mode hides the equations. "Show full math" reveals them.
 
