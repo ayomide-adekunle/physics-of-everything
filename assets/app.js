@@ -1044,3 +1044,72 @@ const nx=g.find(k=>!seen.includes(k));if(nx)a.setAttribute('href',nx);
 if(d===g.length){a.classList.add('jdone');st.innerHTML='✓ Finished'+(g.length>1?' · all '+g.length+' lessons':'')}
 else if(d>0){a.classList.add('jpart');st.innerHTML='<i><b style="width:'+Math.round(100*d/g.length)+'%"></b></i>'+d+' of '+g.length+' done · continue →'}
 else st.innerHTML='<i><b style="width:0"></b></i>Not started · '+g.length+' lesson'+(g.length>1?'s':'')})})();
+// ===== round 9: Online chapter labs =====
+// ---- email / SMTP ----
+(()=>{const o=document.getElementById('smo');if(!o)return;const g=i=>document.getElementById(i);
+const f=()=>{const fr=g('smf').value.trim(),to=g('smt').value.trim(),sub=g('sms').value,body=g('smb').value,st=+g('smstep').value;
+const ok=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;if(!ok.test(fr)||!ok.test(to)){o.textContent='Type two addresses of the form name@domain.com. The "@" separates the person from the computer (Tomlinson, 1971).';return}
+const fd=fr.split('@')[1],td=to.split('@')[1],mx='mx1.'+td,id=Math.abs([...fr+to+sub].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)).toString(16).slice(0,8);
+const dl=[['S','220 '+mx+' ESMTP ready'],['C','EHLO mail.'+fd],['S','250 '+mx+' Hello, pleased to meet you'],['C','MAIL FROM:<'+fr+'>'],['S','250 OK'],['C','RCPT TO:<'+to+'>'],['S','250 OK'],['C','DATA'],['S','354 Go ahead. End with a line holding only a dot.'],
+['C','From: '+fr],['C','To: '+to],['C','Subject: '+sub],['C','Date: (the time you sent it)'],['C','Message-ID: <'+id+'@'+fd+'>'],['C',''],...body.split('\n').map(l=>['C',l]),['C','.'],['S','250 OK, queued as '+id],['C','QUIT'],['S','221 Bye']];
+const lines=dl.map(([w,t])=>(w==='C'?'client → ':'server ← ')+t);
+const T=['0. You press Send. Your mail program has the message and an address. Nothing has travelled yet.','1. Your mail program hands the message to YOUR provider\'s outgoing server (SMTP, usually port 587, after you log in). That server now has to find the other side. It asks the DNS (the internet\'s phone book) for the MX record of "'+td+'". The answer: the mail server for that domain is '+mx+'.','2. Your provider\'s server opens a connection to '+mx+' on port 25 and the two programs talk in plain text, line by line (below). Notice they are polite: HELLO, who is it from, who is it to, here is the data, goodbye.','3. The envelope: MAIL FROM and RCPT TO tell the receiving server who sent it and who it is for. These are separate from the From and To lines inside the letter, a bit like the address on an envelope versus "Dear Sam" on the paper.','4. DATA: the headers (From, To, Subject, Date, Message-ID) and the body follow, ended by a lone dot. The server answers 250 and takes responsibility for delivery. It adds its own "Received:" header, a stamp showing where the message has been.','5. Delivered. The message is now in the recipient\'s mailbox on '+mx+'. When they open their mail program, it fetches it with IMAP (or the older POP). You do not have to be online at the same time: mail is "store and forward".'];
+const show=[0,0,2,8,lines.length-3,lines.length][st];
+o.textContent=T[st]+'\n\n'+(st>=2?lines.slice(0,Math.max(show,1)).join('\n'):'(no conversation yet)')+(st===5?'\n\nIn the mailbox, a header was added:\nReceived: from mail.'+fd+' by '+mx+' with ESMTP id '+id+'; (time)':'')};
+['smf','smt','sms','smb','smstep'].forEach(i=>g(i).addEventListener('input',f));f()})();
+
+// ---- FSK modem ----
+const FSK={bits:[],txt:'Hi'};
+(()=>{const bt=document.getElementById('fskt');if(!bt)return;const g=i=>document.getElementById(i);
+function frame(ch){const b=ch.charCodeAt(0)&127,a=[0];for(let i=0;i<8;i++)a.push((b>>i)&1);a.push(1);return a}
+const enc=()=>{FSK.txt=(g('fskt').value||' ').slice(0,12);FSK.bits=[];[...FSK.txt].forEach(c=>FSK.bits.push(...frame(c)));g('fskc').max=Math.max(0,FSK.txt.length-1);if(+g('fskc').value>+g('fskc').max)g('fskc').value=g('fskc').max};
+g('fskt').addEventListener('input',enc);enc();
+g('fskp').onclick=()=>{try{const A=new (window.AudioContext||window.webkitAudioContext)(),o=A.createOscillator(),gn=A.createGain();gn.gain.value=.12;o.connect(gn);gn.connect(A.destination);const ans=g('fskm').value==='ans',m=ans?2225:1270,s=ans?2025:1070,T=1/300;let t0=A.currentTime+.05;o.frequency.setValueAtTime(m,t0-.01);FSK.bits.forEach((b,i)=>o.frequency.setValueAtTime(b?m:s,t0+i*T));o.start(t0-.01);o.stop(t0+FSK.bits.length*T+.05)}catch(e){g('fsko').textContent='Sound is not available in this browser.'}};
+})();
+sim('fsk',230,(x,dt)=>{if(!$('fskt'))return;const ans=$('fskm').value==='ans',m=ans?2225:1270,s=ans?2025:1070,ci=+$('fskc').value,ch=FSK.txt[ci]||' ',st=ci*10,nb=10,W=360,bw=(W-20)/nb;
+const bits=FSK.bits.slice(st,st+10);const lab=['start',...Array.from({length:8},(_,i)=>'d'+i),'stop'];
+// digital level trace
+for(let i=0;i<nb;i++){const b=bits[i];box(x,10+i*bw,16,bw-1,20,b?C.e:C.h,.18);txt(x,String(b),10+i*bw+bw/2,31,C.ink,'center');txt(x,lab[i],10+i*bw+bw/2,12,C.mute,'center')}
+// analog wave: 1 bit = 1/300 s. draw 4 px per ms scale: use phase continuity
+const pts=[];let ph=0;const N=nb*60;for(let k=0;k<=N;k++){const bi=Math.min(nb-1,Math.floor(k/60)),f=bits[bi]?m:s;ph+=2*Math.PI*f*(1/300/60);pts.push([10+k*(W-20)/N,120-Math.sin(ph)*38])}
+line(x,pts,C.acc,1.4);for(let i=0;i<=nb;i++)line(x,[[10+i*bw,44],[10+i*bw,196]],C.line,.5);
+// decode by counting cycles per bit
+let dec=[];for(let i=0;i<nb;i++){const cyc=(bits[i]?m:s)/300;dec.push(cyc>(m+s)/2/300?1:0)}
+let ok=true;for(let i=0;i<nb;i++)if(dec[i]!==bits[i])ok=false;
+let v=0;for(let i=0;i<8;i++)v|=dec[1+i]<<i;
+txt(x,'time → each box is 1/300 of a second',180,208,C.mute,'center');txt(x,'1 = '+m+' Hz ('+(m/300).toFixed(1)+' cycles)    0 = '+s+' Hz ('+(s/300).toFixed(1)+' cycles)',180,222,C.mute,'center');
+$('fsko').textContent=`Character "${ch}" is ASCII ${ch.charCodeAt(0)} = ${(ch.charCodeAt(0)&127).toString(2).padStart(8,'0')}.\nSent as 10 bits: a 0 start bit, then 8 data bits with the smallest first, then a 1 stop bit.\nReceiver counts the wiggles in each 1/300 s: more than ${((m+s)/2/300).toFixed(2)} cycles means 1, fewer means 0.\nDecoded: ${ok?'"'+String.fromCharCode(v)+'" (correct)':'error'}.\nSpeed: 300 bits/s ÷ 10 bits per character = 30 characters per second, about 5 words a second.`});
+
+// ---- QAM / Shannon ----
+sim('qam',250,(x,dt)=>{if(!$('qsz'))return;const M=+$('qsz').value,snrdB=+$('qsn').value,snr=Math.pow(10,snrdB/10),k=Math.round(Math.log2(M)),side=Math.sqrt(M),pts=[];
+for(let i=0;i<side;i++)for(let j=0;j<side;j++)pts.push([2*i-(side-1),2*j-(side-1)]);
+const Es=2*(M-1)/3,sg=Math.sqrt(Es/(2*snr)),sc=100/(side),cx=180,cy=118;
+for(const[p,q]of pts){x.fillStyle=C.line;x.beginPath();x.arc(cx+p*sc,cy-q*sc,2.2,0,7);x.fill()}
+// decision grid
+x.strokeStyle=C.line;x.lineWidth=.4;for(let i=0;i<=side;i++){const v=(2*i-side)*sc;x.beginPath();x.moveTo(cx+v,cy-side*sc);x.lineTo(cx+v,cy+side*sc);x.stroke();x.beginPath();x.moveTo(cx-side*sc,cy+v);x.lineTo(cx+side*sc,cy+v);x.stroke()}
+let err=0;const N=600;const gs=()=>{let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+for(let n=0;n<N;n++){const[p,q]=pts[Math.floor(Math.random()*M)],a=p+gs()*sg,b=q+gs()*sg;const bad=Math.abs(a-p)>1||Math.abs(b-q)>1;if(bad)err++;x.fillStyle=bad?C.h:C.acc;x.globalAlpha=.7;x.fillRect(cx+a*sc-1,cy-b*sc-1,2,2)}x.globalAlpha=1;
+const baud=+$('qbd').value;$('qbdv').textContent=baud;const ser=err/N,bps=baud*k,B=3100,cap=B*Math.log2(1+snr);
+$('qso').textContent=`${M}-QAM: each symbol carries ${k} bits (${M} different tones to choose from).\nAt ${baud} symbols per second (baud) the data rate is ${baud} × ${k} = ${bps.toLocaleString('en-US')} bits per second.\nSignal-to-noise ratio ${snrdB} dB. Red dots are received symbols that landed in the wrong box: about ${(100*ser).toFixed(1)} of every 100 symbols are wrong.\nShannon's limit for a 3,100 Hz phone line at this noise: ${B} × log2(1 + ${snr.toFixed(0)}) = ${Math.round(cap).toLocaleString('en-US')} bits per second.\n`+(bps>cap?'You are asking for MORE than the limit allows, so errors pile up however clever the modem is.':ser>.05?'Under the limit, but this constellation is too crowded for this much noise. Real modems would pick fewer points.':'This works. Add more points, or more noise, and watch where it breaks.')});
+
+// ---- Erlang busy-signal lab ----
+(()=>{const m=document.getElementById('erm');if(!m)return;const g=i=>document.getElementById(i);
+const f=()=>{const mem=+m.value*1000,lines=+g('erc').value*1000,flat=g('erf').checked,h=flat?23:7,fr=.0075;g('ermv').textContent=(+m.value).toLocaleString('en-US')+' thousand';g('ercv').textContent=(+g('erc').value).toLocaleString('en-US')+' thousand';
+const A=mem*h*fr;let B=1;for(let n=1;n<=lines;n++)B=A*B/(n+A*B);
+const tries=1/(1-B);g('erbar').style.width=(100*B).toFixed(1)+'%';
+g('ero').textContent=`Members: ${mem.toLocaleString('en-US')}. Each uses the service ${h} hours a month (${flat?'flat monthly price: no reason to log off':'priced by the hour: people watch the clock'}).\nIf ${(fr*100).toFixed(2)}% of a month's use falls in the busiest hour (an assumption), the load in that hour is ${A.toLocaleString('en-US',{maximumFractionDigits:0})} lines busy on average.\nLines (modems) answering calls: ${lines.toLocaleString('en-US')}.\nChance a call at the busy hour gets a busy signal (Erlang B): ${(100*B).toFixed(1)}%.\nOn average you must dial ${tries.toFixed(1)} times to get through.\n`+(B>.1?'Many members now cannot get in. They redial, which adds even more load, and some quit.':B>.01?'Some busy signals at the peak. Annoying, but OK.':'Nearly everyone gets through.')};
+[m,g('erc'),g('erf')].forEach(e=>e.addEventListener('input',f));f()})();
+
+// ---- cut the cable ----
+const CAB={N:{NYC:[48,70],LON:[170,48],LIS:[150,132],MRS:[222,100],BOM:[292,150],SIN:[322,222]},E:[['NYC','LON',6000],['NYC','LIS',5500],['LON','LIS',1600],['LON','MRS',1500],['LIS','MRS',1700],['MRS','BOM',7000],['BOM','SIN',4500],['MRS','SIN',12500]],cut:new Set()};
+(()=>{const b=document.getElementById('cabb');if(!b)return;const nm={NYC:'New York',LON:'London',LIS:'Lisbon',MRS:'Marseille',BOM:'Mumbai',SIN:'Singapore'};
+b.innerHTML=CAB.E.map((e,i)=>`<label style="display:inline-block;margin:3px 8px 3px 0"><input type="checkbox" data-i="${i}" checked> ${nm[e[0]]}–${nm[e[1]]}</label>`).join('');
+b.addEventListener('input',e=>{const i=+e.target.dataset.i;if(e.target.checked)CAB.cut.delete(i);else CAB.cut.add(i)});
+['cabs','cabd'].forEach(id=>{document.getElementById(id).innerHTML=Object.keys(nm).map(k=>`<option value="${k}">${nm[k]}</option>`).join('')});document.getElementById('cabd').value='SIN'})();
+function cabRoute(s,d){const D={},P={},Q=new Set(Object.keys(CAB.N));Object.keys(CAB.N).forEach(k=>D[k]=1e9);D[s]=0;while(Q.size){let u=null;Q.forEach(k=>{if(u===null||D[k]<D[u])u=k});Q.delete(u);if(D[u]>=1e9)break;CAB.E.forEach((e,i)=>{if(CAB.cut.has(i))return;let v=e[0]===u?e[1]:e[1]===u?e[0]:null;if(v&&D[u]+e[2]<D[v]){D[v]=D[u]+e[2];P[v]=[u,i]}})}
+if(D[d]>=1e9)return null;const path=[],ed=[];let c=d;while(c!==s){path.unshift(c);ed.push(P[c][1]);c=P[c][0]}path.unshift(s);return{km:D[d],path,ed}}
+sim('cab',250,(x,dt)=>{if(!$('cabs'))return;const s=$('cabs').value,d=$('cabd').value,r=cabRoute(s,d),nm={NYC:'New York',LON:'London',LIS:'Lisbon',MRS:'Marseille',BOM:'Mumbai',SIN:'Singapore'};
+box(x,0,0,360,250,C.e,.04);
+CAB.E.forEach((e,i)=>{const a=CAB.N[e[0]],b=CAB.N[e[1]],cut=CAB.cut.has(i),on=r&&r.ed.includes(i);x.setLineDash(cut?[4,4]:[]);line(x,[a,b],cut?C.h:on?C.acc:C.mute,on?3:1.3);x.setLineDash([]);txt(x,(e[2]/1000).toFixed(1)+'k km',(a[0]+b[0])/2,(a[1]+b[1])/2-4,cut?C.h:C.mute,'center')});
+Object.entries(CAB.N).forEach(([k,p])=>{x.beginPath();x.arc(p[0],p[1],5,0,7);x.fillStyle=k===s||k===d?C.acc:C.ink;x.fill();txt(x,nm[k],p[0],p[1]-9,C.ink,'center')});
+if(r){const ms=r.km/200;$('cabo').textContent=`Route: ${r.path.map(k=>nm[k]).join(' → ')}\nCable length: about ${r.km.toLocaleString('en-US')} km.\nLight in glass travels about 200 km every millisecond (two-thirds of its speed in empty space), so one way takes at least ${ms.toFixed(0)} ms, and a round trip (ping) at least ${(2*ms).toFixed(0)} ms, before any delay in routers or amplifiers.`}else $('cabo').textContent=`No cable path from ${nm[s]} to ${nm[d]}. In real life, traffic would use other cables or satellite, and the internet would route around the cut, slower and more crowded.`});

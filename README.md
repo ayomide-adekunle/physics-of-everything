@@ -9,6 +9,7 @@ An interactive, beginner-friendly course that follows one story: from the electr
 - Chapter 4, `communication/`: the telephone, mobile phones and the internet.
 - Chapter 5, `pc/`: the personal computer: Engelbart and PARC, the Intel 8080, the Altair 8800 and the Apple I.
 - Chapter 6, `software/`: Microsoft BASIC, Apple II and VisiCalc, CP/M and DOS, the GUI, Macintosh, Windows, Unix/GNU/Linux, compilers and kernels, iOS and Android. Code snippets are from openly licensed projects (MIT, GPL-2.0, Apache-2.0) with the source and licence named.
+- Chapter 7, `online/`: email, modems (basics and advanced), bulletin boards and the WELL, Quantum (Q-Link, PC-Link, AppleLink) and AOL, how AOL worked, Al Gore and the 1991 High Performance Computing Act, NSFNET and the opening of the internet, and submarine cables. Facts marked "from memory, check" were not confirmed online.
 - `assets/style.css` and `assets/app.js` are shared by every page.
 - Easy mode hides the equations. "Show full math" reveals them.
 
