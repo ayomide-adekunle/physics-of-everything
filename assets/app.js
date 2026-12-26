@@ -1113,3 +1113,76 @@ box(x,0,0,360,250,C.e,.04);
 CAB.E.forEach((e,i)=>{const a=CAB.N[e[0]],b=CAB.N[e[1]],cut=CAB.cut.has(i),on=r&&r.ed.includes(i);x.setLineDash(cut?[4,4]:[]);line(x,[a,b],cut?C.h:on?C.acc:C.mute,on?3:1.3);x.setLineDash([]);txt(x,(e[2]/1000).toFixed(1)+'k km',(a[0]+b[0])/2,(a[1]+b[1])/2-4,cut?C.h:C.mute,'center')});
 Object.entries(CAB.N).forEach(([k,p])=>{x.beginPath();x.arc(p[0],p[1],5,0,7);x.fillStyle=k===s||k===d?C.acc:C.ink;x.fill();txt(x,nm[k],p[0],p[1]-9,C.ink,'center')});
 if(r){const ms=r.km/200;$('cabo').textContent=`Route: ${r.path.map(k=>nm[k]).join(' → ')}\nCable length: about ${r.km.toLocaleString('en-US')} km.\nLight in glass travels about 200 km every millisecond (two-thirds of its speed in empty space), so one way takes at least ${ms.toFixed(0)} ms, and a round trip (ping) at least ${(2*ms).toFixed(0)} ms, before any delay in routers or amplifiers.`}else $('cabo').textContent=`No cable path from ${nm[s]} to ${nm[d]}. In real life, traffic would use other cables or satellite, and the internet would route around the cut, slower and more crowded.`});
+// ===== round 10: Web chapter labs (DOM based) =====
+const _g=i=>document.getElementById(i);
+const _esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// ---- ENQUIRE notebook ----
+(()=>{const box=_g('enqb');if(!box)return;
+const N={'CERN':{type:'Organization',text:'The European lab where Tim worked.',links:[['includes','Proton Synchrotron'],['includes','Computing division']]},
+'Proton Synchrotron':{type:'Machine',text:'An accelerator that needed a control system.',links:[['is-part-of','CERN'],['described-in','Control system notes']]},
+'Computing division':{type:'Group',text:'People who run the computers.',links:[['is-part-of','CERN'],['made','Control system notes']]},
+'Control system notes':{type:'Document',text:'Notes about how the accelerator is controlled.',links:[['describes','Proton Synchrotron'],['made-by','Computing division']]},
+'Tim':{type:'Person',text:'The author of this notebook.',links:[['works-in','Computing division'],['wrote','Control system notes']]}};
+// make links two-way: each link also appears at the other end as the reverse
+const R={};Object.keys(N).forEach(a=>N[a].links.forEach(([r,b])=>{(R[b]=R[b]||[]).push([r,a])}));
+let cur='CERN';
+const show=()=>{const n=N[cur];box.innerHTML='<p><b>Node:</b> '+_esc(cur)+' <span class="tag">'+n.type+'</span></p><p>'+_esc(n.text)+'</p><p><b>Links going out (typed):</b></p><ul>'+n.links.map(([r,b])=>'<li><i>'+r+'</i> → <button class="btn" data-n="'+_esc(b)+'">'+_esc(b)+'</button></li>').join('')+'</ul><p><b>Links coming in (found automatically, because links are two-way):</b></p><ul>'+((R[cur]||[]).map(([r,a])=>'<li><button class="btn" data-n="'+_esc(a)+'">'+_esc(a)+'</button> → <i>'+r+'</i> this node</li>').join('')||'<li>none yet</li>')+'</ul>'+'<p class="note">'+Object.keys(N).length+' nodes. In ENQUIRE you moved by typing a number to follow a link, much like this.</p>'};
+box.addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b&&N[b.dataset.n]){cur=b.dataset.n;show()}});
+const sel=_g('enqs');Object.keys(N).forEach(k=>sel.add(new Option(k,k)));sel.onchange=()=>{cur=sel.value;show()};show()})();
+
+// ---- URL parser ----
+(()=>{const i=_g('urli');if(!i)return;const o=_g('urlo');
+const f=()=>{let u;try{u=new URL(i.value.trim())}catch(e){o.innerHTML='<p>That is not a complete URL. Start with a scheme like <code>https://</code>.</p>';return}
+const rows=[['scheme (protocol)',u.protocol.replace(':',''),'How to talk: https = HTTP inside an encrypted connection.'],['host',u.hostname,'Which computer. DNS turns this name into an IP address.'],['port',u.port||'(default: '+(u.protocol==='https:'?'443':u.protocol==='http:'?'80':'?')+')','Which door on that computer.'],['path',u.pathname,'Which document or program on the server.'],['query',u.search||'(none)','Extra questions for the server: key=value pairs.'],['fragment',u.hash||'(none)','A place inside the page. Never sent to the server.']];
+const q=[...u.searchParams.entries()];
+o.innerHTML='<table class="tbl"><tr><th>Part</th><th>Value</th><th>Meaning</th></tr>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td><code>'+_esc(r[1])+'</code></td><td>'+r[2]+'</td></tr>').join('')+'</table>'+(q.length?'<p>Query pairs: '+q.map(([k,v])=>'<code>'+_esc(k)+'</code> = <code>'+_esc(v)+'</code>').join(', ')+'</p>':'')+'<p><b>The browser would send:</b></p><pre class="out" style="white-space:pre-wrap">GET '+_esc(u.pathname+u.search)+' HTTP/1.1\nHost: '+_esc(u.host)+'</pre>'};
+i.addEventListener('input',f);f()})();
+
+// ---- HTML playground ----
+(()=>{const t=_g('htmlt');if(!t)return;const fr=_g('htmlf');
+const f=()=>{fr.srcdoc='<!doctype html><meta charset="utf-8"><style>body{font:15px system-ui;padding:8px;color:#111;background:#fff}</style>'+t.value};
+t.addEventListener('input',f);f()})();
+
+// ---- toy server ----
+(()=>{const s=_g('svp');if(!s)return;const o=_g('svo');
+const FILES={'/':['index.html','text/html','<h1>Home</h1>'],'/about.html':['about.html','text/html','<h1>About</h1>'],'/logo.png':['logo.png','image/png','(binary bytes)'],'/style.css':['style.css','text/css','body{...}']};
+const f=()=>{const raw=s.value.trim()||'/';const meth=_g('svm').value;let p=raw.split('?')[0],q=raw.includes('?')?raw.split('?')[1]:'';const steps=[];let code,body,ct;
+steps.push('1. Request line arrives: '+meth+' '+raw+' HTTP/1.1');
+if(p.includes('..')){steps.push('2. Path contains ".." (trying to climb out of the web folder). A safe server refuses.');code='403 Forbidden';ct='text/plain';body='Forbidden'}
+else if(meth!=='GET'&&meth!=='HEAD'){steps.push('2. This server only knows GET and HEAD for static files.');code='405 Method Not Allowed';ct='text/plain';body='Method not allowed'}
+else if(p==='/search'){steps.push('2. "/search" is not a file. The server runs a program (CGI) and passes it the query "'+q+'".');code='200 OK';ct='text/html';body='<p>Results for: '+_esc(decodeURIComponent(q.replace(/^q=/,'').replace(/\+/g,' ')))+'</p>'}
+else if(p==='/old'){steps.push('2. "/old" has moved. The server tells the browser the new address.');code='301 Moved Permanently\nLocation: /about.html';ct='text/plain';body=''}
+else if(FILES[p]){const F=FILES[p];steps.push('2. Map the path to a file in the web folder: www'+(p==='/'?'/index.html':p));steps.push('3. File found. Choose Content-Type from the extension: '+F[1]);code='200 OK';ct=F[1];body=meth==='HEAD'?'':F[2]}
+else{steps.push('2. Map the path to www'+p+': no such file.');code='404 Not Found';ct='text/html';body='<h1>Not found</h1>'}
+const resp='HTTP/1.1 '+code.split('\n')[0]+'\n'+(code.includes('\n')?code.split('\n').slice(1).join('\n')+'\n':'')+'Content-Type: '+ct+'\nContent-Length: '+body.length+'\nConnection: close\n\n'+body;
+o.textContent=steps.join('\n')+'\n\nResponse sent back:\n'+resp};
+s.addEventListener('input',f);_g('svm').addEventListener('input',f);document.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{s.value=b.dataset.sv;f()});f()})();
+
+// ---- DOM tree ----
+(()=>{const t=_g('domt');if(!t)return;const o=_g('domo');
+const walk=(n,d)=>{let s='';if(n.nodeType===1){s+='  '.repeat(d)+'<'+n.tagName.toLowerCase()+'>'+(n.id?' #'+n.id:'')+'\n';n.childNodes.forEach(c=>s+=walk(c,d+1))}else if(n.nodeType===3&&n.textContent.trim()){s+='  '.repeat(d)+'"'+n.textContent.trim().slice(0,40)+'"\n'}return s};
+const f=()=>{const d=new DOMParser().parseFromString(t.value,'text/html');let n=0,tags={};d.body.querySelectorAll('*').forEach(e=>{n++;tags[e.tagName.toLowerCase()]=1});const links=[...d.body.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'));
+o.textContent='DOM tree (what the browser builds after parsing):\n'+walk(d.documentElement,0)+'\n'+n+' elements in the body. Links to follow: '+(links.length?links.join(', '):'none')+'\nNote: the parser fixed missing <html>, <head> and <body> for you, and closes tags you forgot.'};
+t.addEventListener('input',f);f()})();
+
+// ---- PageRank ----
+(()=>{const t=_g('prt');if(!t)return;const o=_g('pro'),dd=_g('prd');
+const f=()=>{const d=+dd.value;_g('prdv').textContent=d.toFixed(2);const E=t.value.split(/\n|,/).map(l=>l.trim().split(/\s*>\s*/)).filter(a=>a.length===2&&a[0]&&a[1]);const nodes=[...new Set(E.flat())];if(!nodes.length){o.textContent='Write links as A>B, one per line.';return}
+const N=nodes.length,out={};nodes.forEach(n=>out[n]=[]);E.forEach(([a,b])=>{if(!out[a].includes(b))out[a].push(b)});
+let pr={};nodes.forEach(n=>pr[n]=1/N);const hist=[];
+for(let it=0;it<60;it++){const nx={};nodes.forEach(n=>nx[n]=(1-d)/N);let dang=0;nodes.forEach(n=>{if(!out[n].length)dang+=pr[n]});nodes.forEach(n=>{out[n].forEach(m=>nx[m]+=d*pr[n]/out[n].length);nodes.forEach(m=>nx[m]+=d*dang/N)});pr=nx;if(it===0)hist.push(Object.assign({},pr))}
+const rank=nodes.slice().sort((a,b)=>pr[b]-pr[a]),mx=pr[rank[0]];
+o.innerHTML='<table class="tbl"><tr><th>Page</th><th>Rank</th><th>Links in</th><th></th></tr>'+rank.map(n=>'<tr><td>'+_esc(n)+'</td><td>'+pr[n].toFixed(3)+'</td><td>'+E.filter(e=>e[1]===n).length+'</td><td style="width:45%"><div style="height:10px;background:var(--acc,#e8a33d);width:'+(100*pr[n]/mx).toFixed(0)+'%"></div></td></tr>').join('')+'</table><p class="note">After 60 rounds the numbers have settled. They add up to 1. A page ranks high if many pages link to it, <i>especially</i> pages that are themselves ranked high. Try deleting the line "B>C" and see what changes.</p>'};
+t.addEventListener('input',f);dd.addEventListener('input',f);f()})();
+
+// ---- wiki markup ----
+(()=>{const t=_g('wkt');if(!t)return;const o=_g('wko');const have=new Set(['Home','Apple','Cat','Web']);
+const f=()=>{let h=_esc(t.value);h=h.replace(/'''(.+?)'''/g,'<b>$1</b>').replace(/''(.+?)''/g,'<i>$1</i>').replace(/^==\s*(.+?)\s*==$/gm,'<h3>$1</h3>').replace(/^\*\s*(.+)$/gm,'<li>$1</li>').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,p,l)=>{const ok=have.has(p.trim());return '<span style="color:'+(ok?'var(--acc,#3b82f6)':'#e5484d')+';text-decoration:underline" title="'+(ok?'page exists':'page does not exist yet: click to create it')+'">'+(l||p)+'</span>'}).replace(/\n\n/g,'<br><br>');
+const links=[...t.value.matchAll(/\[\[([^\]|]+)/g)].map(m=>m[1].trim());const miss=links.filter(l=>!have.has(l));
+o.innerHTML='<div style="padding:8px;border:1px solid var(--line);border-radius:8px">'+h+'</div><p class="note">Existing pages in this tiny wiki: '+[...have].join(', ')+'. Blue = page exists. Red = does not exist yet; in a real wiki, clicking it opens an empty editor. '+(miss.length?'Missing now: '+[...new Set(miss)].join(', ')+'.':'')+'</p>'};
+t.addEventListener('input',f);f()})();
+
+// ---- full reload vs Ajax ----
+(()=>{const b=_g('axb');if(!b)return;const o=_g('axo');let page=40,reload=0,ajax=0,n=0;
+const f=()=>{o.textContent='Page with '+n+' comments. Size of the whole page: about '+page+' KB. One new comment is about 1 KB of data.\n\nOld way (submit the form and load a new page each time): '+reload+' KB sent so far.\nAjax way (send only the comment, update just that part): '+ajax+' KB sent so far.\n'+(n?'The Ajax way used '+Math.round(100*ajax/Math.max(reload,1))+'% of the old way, and the rest of the page (your scroll, a video, a half-typed message) stayed as it was.':'')};
+_g('axa').onclick=()=>{n++;reload+=page+n*1;ajax+=1;f()};_g('axr').onclick=()=>{n=0;reload=0;ajax=0;f()};f()})();
